@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <!-- EGS-STD:coldopen-version -->
 <!-- sw-update-poll interval set to its real 20 min value, device-confirmed at 5 -->
-<script>window.EGS_VERSION = '2026.10.25-1103';</script>
+<script>window.EGS_VERSION = '2026.12.21-1506';</script>
 <title>Notebuilt</title>
 <!-- EGS-STD:themes — §2 row 13. This script runs BEFORE the stylesheet on
      purpose: it stamps the chosen mode on <html> so the very first paint is
@@ -8775,6 +8775,15 @@ async function vaultDeleteLocked(houseId){
   if(!('serviceWorker' in navigator)) return;
   var reg=null, pendingUpdate=false;
   function applyWaiting(){ if(reg && reg.waiting) reg.waiting.postMessage('SKIP_WAITING'); }
+  function watchInstall(nw){
+    if(!nw) return;
+    nw.addEventListener('statechange', function(){
+      if(nw.state==='installed' && navigator.serviceWorker.controller){
+        egsUpdateBanner();
+        if(swUpdateBlocked()) pendingUpdate=true; else applyWaiting();
+      }
+    });
+  }
   window.egsApplyPendingUpdateIfReady=function(){
     if(!pendingUpdate || swUpdateBlocked()) return;
     pendingUpdate=false;
@@ -8788,15 +8797,17 @@ async function vaultDeleteLocked(houseId){
          ever told it to go) — 'updatefound' won't fire again for it, so check
          directly or it would wait forever. */
       if(reg.waiting){ egsUpdateBanner(); if(swUpdateBlocked()) pendingUpdate=true; else applyWaiting(); }
-      reg.addEventListener('updatefound', function(){
-        var nw=reg.installing; if(!nw) return;
-        nw.addEventListener('statechange', function(){
-          if(nw.state==='installed' && navigator.serviceWorker.controller){
-            egsUpdateBanner();
-            if(swUpdateBlocked()) pendingUpdate=true; else applyWaiting();
-          }
-        });
-      });
+      /* SHELL_FIRST — the page now opens from the saved copy before the
+         browser's own update check is done, so a new worker can already be
+         INSTALLING by the time this runs. Its 'updatefound' has fired and
+         won't fire again: without this it waits until the app is closed.
+         Caught by the real-browser gate, 2026-12-06. */
+      else if(reg.installing) watchInstall(reg.installing);
+      reg.addEventListener('updatefound', function(){ watchInstall(reg.installing); });
+      /* SHELL_FIRST — opening no longer fetches the page first, so ask for a
+         newer worker right away rather than waiting on the browser's own
+         check (its timing is the browser's choice) or the 20-minute poll. */
+      reg.update().catch(function(){});
     }).catch(function(){});
     var refreshing=false;
     navigator.serviceWorker.addEventListener('controllerchange', function(){
