@@ -1,0 +1,35 @@
+# notebuilt — Claude Code notes
+
+> **Canonical standards:** `../../EGS-STANDARDS.md` — read §1–§2 before building. A request conflicting with Tier 1 = stop and say so.
+
+Read `../../EGS-STANDARDS.md` §1 (Tier 1) and §2 (the every-app checklist) before
+building anything here. That file is the source of truth; this one stays lean.
+
+- Ship via `../../egs-deploy.sh` from this repo — `--quick` routine, `--full` before anything real.
+- Working procedure (deploy, fix-scripts, the bare-push exception): `../../CLAUDE.md`.
+- Why a decision was made: `../../docs/EGS-DECISIONS.md`.
+- App state, versions, launch status: `../../EGS-PORTFOLIO.md`.
+
+App-specific notes go below this line — not copies of the standards.
+
+## Crew tasks — worker side (th_nbp_stage4, shipped 2026-10-15)
+
+Spec: `../../docs/specs/notebuilt-pro-phase1-spec.md` §8. Built by `fix_crew1_core.py` … `fix_crew6_send_clear.py`, in order; gate `test_crew_worker.mjs <dir>`.
+
+- **Component.** `../../platform/crew_task.js` sits byte-identical in `index.html` between its BEGIN/END lines, in its own `<script>` ahead of the app's. Edit it in the platform, never here. `../../platform/check_crew_copies.sh` proves the copy (it is NOT wired into `egs-deploy.sh` yet — run it by hand).
+- **Storage — its own IndexedDB database, `notebuilt-crew` v1, store `crew`, keyPath `key` (= listId + workerId).** NOT the `notebuilt` photos database at v2, which is what the spec said: proven 2026-10-15 that bumping `notebuilt` locks every older cached build out of its photos (VersionError) and an open older copy blocks the upgrade. Never open `notebuilt` at any version but 1.
+- **Record:** `{key, schemaVersion:1, listId, workerId, list, state:{taskId:{status,note,changedAt}}, receivedAt, report:{lastSentAt, send:null|{id,parts,ticked}}}`. Per-record schemaVersion (the Oct 14 rule); above `CREW_SCHEMA` = from a newer build, kept untouched, never shown or merged.
+- **One judge:** `crewJudge()` / `crewJudgeAll()` — at load and on restore. The list goes back through `EGSCrew.validate`; the statuses go through it as a report. A record that fails at load is left on disk and kept off screen.
+- **Arrival:** `crewTakeHash()` takes `#crew=` before `navBoot()` and replaces the entry with `#/crew`; the raw payload goes to `EGSCrew.decode()` (never pre-filter — a newer codec must say "update", not "damaged"). `crewOnShell()` is called at every `showShell(true)` (no PIN, PIN accepted, new PIN after recovery) — a guard in fix_crew2 asserts the counts match.
+- **Views:** `crew` and `crewlist/<key>` under the To Do tab. Crew data never touches `houses`, so the project cap neither blocks nor counts it.
+- **"Changes not sent"** counts tasks with `changedAt > report.lastSentAt`; `crewNow()` keeps any edit after a report build at least 1s past it.
+- **Send report** is fixed above the nav; `crewLiftSend()` raises it above the install/backup banners and pads the page to match.
+- **Backup:** `crew` section + `contents.crewLists`. Restore judges it whole before the confirm; present → replaces the store in one transaction; absent → crew lists stay. An export that can't read crew lists writes NO section (never an empty one).
+
+## Service worker — two sanctioned forks from the platform skeleton (th_nb_offline_copy, shipped 2026-12-21)
+
+`service-worker.js` matches the skeleton in `../../platform/` except at two marked places. `sw_logic.js` is still byte-identical to the skeleton. Never "fix" either fork back to the standard.
+
+- **VAULT_SW_GATE** (install): no `skipWaiting()` on install. The page sends `SKIP_WAITING` only once the vault is locked and no capture is in flight. Both files carry the marker.
+- **SHELL_FIRST** (install, activate, fetch, plus the update hand-off in `index.html`), decided 2026-12-06 by Edwin: open from the saved copy first. Opening the app (scope root and `index.html`) answers from the saved copy at once and checks for a newer page in the background. Install saves `index.html` fresh or fails, so the old copy stays. Activate deletes old caches only once the new page is saved. Only ok responses are saved. With no saved copy and no network, a plain "needs the internet once" page shows after at most 8 s. On the `index.html` side, `watchInstall()` catches a worker that is already installing, and `reg.update()` runs once on open. Notebuilt runs ahead of the fleet here until a fleet thread folds it into `../../platform/`.
+- **Gate — every service-worker or registration-block change must pass it before shipping:** `node test_sw_offline_browser.cjs`. It drives real Chrome against `test_sw_offline_server.py`, a stand-in for GitHub Pages bound to 127.0.0.1. All 14 checks must pass. Playwright lives outside the repo: `npm i --prefix ~/.egs-gate playwright` then `PLAYWRIGHT_PATH=~/.egs-gate/node_modules/playwright`. The fix that built it is `fix_nb_shell_first.py`. On the pre-fix files the gate fails 8 of 14 (Chrome 159, 2026-12-21), so it can fail.
