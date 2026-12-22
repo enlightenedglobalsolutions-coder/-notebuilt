@@ -43,3 +43,13 @@ Built by `fix_nb_plans_mode.py`; gate `node test_plans_mode.mjs .` (44 checks, 9
 - **Camera.** Plans asks the sensor (`takePhoto`), as Max does. The review screen shows the raw frame and says it's cleaned on keep.
 - **Setting.** `settings.photoPreset` can now be `'plans'`. Older builds read it as Standard through `photoPresetKey()`.
 - **Tuning.** `PLANS_PAPER_NOISE`, `PLANS_FULL_BLACK`, `PLANS_LIFT` and the 0.15–0.30 pen ratio were set on a real photo of Edwin's plans, where a plain black-and-white pass erased faint pink pen. Re-check faint pen and pencil before changing any of them.
+
+## Backups that add only what's new (th_nb_backup_folder, shipped 2026-12-22)
+
+Built by `fix_nb_backup_folder.py`; gate `node test_backup_folder.mjs .` (54 checks, 9 mutants; the browser's private file system stands in for the picked folder; the one-file Export is compared byte for byte with b77885e's).
+
+- **One dump.** `nbBackupDump(photoData)` builds every backup's data, the one-file Export included. `importData()` reads the file, then `nbRestore(d, reset, readPhoto)` does the rest; the folder and the iPhone files feed it photo bytes read from files.
+- **Android folder** (`showDirectoryPicker`, Chrome 132+): `photos/<yyyy-mm>/<id>-<bytes>.<ext>` (`.locked` = the stored ciphertext), then `notebuilt-folder-<stamp>.json`, written last and read back. Two data files are kept; a photo file goes once neither names it. Photo folders are never listed (Chrome on Android stalls on big folders); about 50 files are spot-checked per backup. The folder handle lives in the `notebuilt-backup` v1 database — never open `notebuilt` at another version.
+- **iPhone files:** `notebuilt-part-<set>-<nn>-<date>.json`, all the data plus photos new to the set; the ledger is `notebuilt.backupLedger`. A fresh full backup starts a new set.
+- **Restore** (folder or files): every photo is checked present and the right size before anything is touched, then `nbRestore()` runs its usual checks, confirm and vault gate. The one-file Restore refuses `notebuilt-folder` and `notebuilt-pack` files.
+- **Gotcha.** Android folders have no all-or-nothing writes or renames. That is why data files get new names and are never overwritten, and a photo file is never rewritten under a name a kept list uses.
