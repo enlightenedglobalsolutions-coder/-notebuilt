@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <!-- EGS-STD:coldopen-version -->
 <!-- sw-update-poll interval set to its real 20 min value, device-confirmed at 5 -->
-<script>window.EGS_VERSION = '2026.12.22-1329';</script>
+<script>window.EGS_VERSION = '2026.12.26-0937';</script>
 <title>Notebuilt</title>
 <!-- EGS-STD:themes — §2 row 13. This script runs BEFORE the stylesheet on
      purpose: it stamps the chosen mode on <html> so the very first paint is
@@ -6215,13 +6215,20 @@ function bind(){
   calcBindWidget('sq_a','sq_a'); calcBindWidget('sq_b','sq_b');
   var cnum=$app.querySelector('#c-num'); if(cnum) cnum.oninput=()=>{ CALC.num=cnum.value; calcRecompute(); };
 
-  /* Clear all done to-dos (in the To Do screen) */
+  /* Clear the done to-dos the To Do screen shows.
+     NB_CLEAR_DONE_SCOPE — only those: renderToday() leaves protected to-dos off
+     the list (VAULT_RENDER), so the same isProtected() test keeps them here,
+     locked or not, and the count in the confirm is the count on screen. Until
+     2026-12-25 this took every done to-do in the app, out of locked projects
+     too. A protected project's finished to-dos are deleted one at a time from
+     inside it (Edit to-do -> Delete). */
   var clearDone=$app.querySelector('[data-clear-done]');
   if(clearDone) clearDone.onclick=()=>{
-    var doneTasks=tasks.filter(t=>t.status==='done');
+    var shownDone=t=>t.status==='done' && !isProtected(t.houseId);
+    var doneTasks=tasks.filter(shownDone);
     if(!doneTasks.length) return;
     if(!confirm('Clear '+doneTasks.length+' completed to-do'+(doneTasks.length>1?'s':'')+'? This can\u2019t be undone.')) return;
-    tasks=tasks.filter(t=>t.status!=='done'); persist.tasks(); render(); toast('Cleared '+doneTasks.length+' done');
+    tasks=tasks.filter(t=>!shownDone(t)); persist.tasks(); render(); toast('Cleared '+doneTasks.length+' done');
   };
 
   /* Notes */

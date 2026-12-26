@@ -31,7 +31,7 @@
 importScripts('./sw_logic.js');   // provides self.EGS_SW
 
 const APP_NAME      = 'notebuilt';   // <-- the ONE line you change per app
-const CACHE_VERSION = '2026.12.22-1329';             // <-- egs-deploy.sh stamps this each deploy
+const CACHE_VERSION = '2026.12.26-0937';             // <-- egs-deploy.sh stamps this each deploy
 const CACHE = EGS_SW.cacheName(APP_NAME, CACHE_VERSION);
 
 // SHELL_FIRST — the offline copy. For a single-file app the page IS the app:

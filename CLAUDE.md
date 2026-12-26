@@ -53,3 +53,11 @@ Built by `fix_nb_backup_folder.py`; gate `node test_backup_folder.mjs .` (54 che
 - **iPhone files:** `notebuilt-part-<set>-<nn>-<date>.json`, all the data plus photos new to the set; the ledger is `notebuilt.backupLedger`. A fresh full backup starts a new set.
 - **Restore** (folder or files): every photo is checked present and the right size before anything is touched, then `nbRestore()` runs its usual checks, confirm and vault gate. The one-file Restore refuses `notebuilt-folder` and `notebuilt-pack` files.
 - **Gotcha.** Android folders have no all-or-nothing writes or renames. That is why data files get new names and are never overwritten, and a photo file is never rewritten under a name a kept list uses.
+
+## Clear done leaves protected to-dos alone (th_nb_clear_done_protected, shipped 2026-12-25)
+
+Built by `fix_nb_clear_done_protected.py`; gate `node test_clear_done_protected.mjs .` (21 checks; a real vault, locked and unlocked; the pre-fix build `0336a41` and 3 mutants must fail).
+
+- **Rule.** Clear done on To Do counts and removes only what To Do shows: done and not `isProtected()`, the same test `renderToday()` uses (`NB_CLEAR_DONE_SCOPE`). The number in the confirm is the number on screen.
+- **Protected to-dos** are never bulk-cleared, locked or not. They're deleted one at a time inside their project (Edit to-do → Delete).
+- **Any redraw of the To Do list** (th_nb_new_look Stage 3) keeps the list filter and the Clear done filter on the same test, and re-runs this gate.
