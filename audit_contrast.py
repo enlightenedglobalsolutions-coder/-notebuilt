@@ -36,6 +36,11 @@ Two pairings are checked on their own terms:
                                measurement, but it is the one that breaks if
                                anyone ever writes --paper onto a brass fill.
 
+  text roles on --grid         4.5:1, in any theme that rules a grid on its
+                               ground. Section labels, the date and the
+                               version stamp sit on the bare ground, so its
+                               lines run behind them. NB_LOOK
+
   --line-strong on grounds     3:1 — an outline that IS the control (the
                                empty to-do punch, an unfilled PIN dot, the
                                dashed add-photo tile) is information, and
@@ -56,6 +61,7 @@ CONTEXTS
 --------
   night     :root
   day       :root[data-theme="light"]
+  blueprint :root[data-theme="blueprint"]
   pinned    #viewer,#annotate,#camera,#vault-busy — the four layers that are
             dark BY NATURE. Audited as their own context because their whole
             job is to hold night values while the page around them is light;
@@ -66,6 +72,15 @@ The day block is defined twice in the stylesheet on purpose (a guarded media
 query, then an equal-specificity [data-theme] block). This reads the
 [data-theme="light"] one and asserts the media block is character-identical,
 so the audit cannot pass a file where the two have silently diverged.
+
+Three more things that go wrong without a single bad pairing, so they are
+refused outright (NB_LOOK):
+  * a theme picked by name that is missing from the media query's guard: day
+    lands on top of it on a phone set to light, and nowhere else
+  * a token the day block sets and the Blueprint block forgets: it would
+    quietly stay night's
+  * a colour Blueprint sets and the pinned layers don't pin: the camera and
+    the photo viewer would pick up blue
 """
 import re
 import sys
@@ -130,12 +145,18 @@ def tokens_in(block):
     return dict(TOKEN_RE.findall(block))
 
 
+def names_in(block):
+    # every property the block sets, colours and the rest
+    return set(re.findall(r"(--[a-z0-9-]+)\s*:", block))
+
+
 def read_contexts(html):
     css = html[html.index("<style>"):html.index("</style>")]
 
     night = tokens_in(_block_after(css, ":root{"))
     day_explicit = _block_after(css, ':root[data-theme="light"]')
     day_media = _block_after(css, ':root:not([data-theme="dark"])')
+    blueprint_block = _block_after(css, ':root[data-theme="blueprint"]')
     pinned_block = _block_after(css, "#viewer,#annotate,#camera,#vault-busy")
 
     # The two day blocks must agree, or one mode silently drifts from the
@@ -147,12 +168,31 @@ def read_contexts(html):
         raise SystemExit("audit: the two daylight blocks have diverged: "
                          + repr(diff))
 
+    # NB_LOOK — the three refusals the docstring describes.
+    guard = css[css.index(':root:not([data-theme="dark"])'):]
+    guard = guard[:guard.index("{")]
+    for name in sorted(set(re.findall(r':root\[data-theme="([a-z]+)"\]\s*\{', css)) - {"light"}):
+        if f':not([data-theme="{name}"])' not in guard:
+            raise SystemExit(f"audit: the daylight media block isn't guarded against "
+                             f"{name}: day would land on top of it on a phone set to light")
+    forgot = names_in(day_explicit) - names_in(blueprint_block)
+    if forgot:
+        raise SystemExit("audit: the Blueprint block forgets " + ", ".join(sorted(forgot))
+                         + ", which would quietly stay night's")
+    loose = (set(tokens_in(blueprint_block)) - names_in(pinned_block)
+             - {t for t in tokens_in(blueprint_block) if t.startswith("--grid")})
+    if loose:
+        raise SystemExit("audit: the layers that stay dark don't pin " + ", ".join(sorted(loose))
+                         + ", so Blueprint would show through in the camera and the viewer")
+
     day = dict(night)
     day.update(tokens_in(day_explicit))
+    blueprint = dict(night)
+    blueprint.update(tokens_in(blueprint_block))
     pinned = dict(night)
     pinned.update(tokens_in(pinned_block))
 
-    return {"night": night, "day": day, "pinned": pinned}
+    return {"night": night, "day": day, "blueprint": blueprint, "pinned": pinned}
 
 
 # ---------- the audit ----------
@@ -176,6 +216,18 @@ def audit(contexts, verbose=False):
                 if verbose or not ok:
                     lines.append(f"    {'ok  ' if ok else 'FAIL'}  "
                                  f"{role:<14} on {ground:<8} {r:5.2f}:1")
+
+        # NB_LOOK — a ruled ground: the same bar where a line runs behind text
+        if "--grid" in t:
+            for role in TEXT_ROLES:
+                r = contrast(t[role], t["--grid"])
+                ok = r >= AA_TEXT
+                if not ok:
+                    failures.append(f"{name}: {role} ({t[role]}) on --grid "
+                                    f"({t['--grid']}) = {r:.2f}:1, needs {AA_TEXT}")
+                if verbose or not ok:
+                    lines.append(f"    {'ok  ' if ok else 'FAIL'}  "
+                                 f"{role:<14} on --grid   {r:5.2f}:1")
 
         # the plate rule
         r = contrast(t["--on-brass"], t["--brass-fill"])
@@ -246,6 +298,7 @@ def main(argv):
     checked = len(contexts) * (len(TEXT_ROLES) * len(GROUNDS)
                                + 1 + len(GROUNDS)      # plate, outline
                                + len(GROUNDS) + 1)     # hint floor, hint ceiling
+    checked += sum(len(TEXT_ROLES) for t in contexts.values() if "--grid" in t)
     print(f"Notebuilt contrast audit — {checked} gated pairings across "
           f"{len(contexts)} contexts")
     print("".join(l + "\n" for l in lines), end="")

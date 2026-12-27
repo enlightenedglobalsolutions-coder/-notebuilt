@@ -54,6 +54,18 @@ Built by `fix_nb_backup_folder.py`; gate `node test_backup_folder.mjs .` (54 che
 - **Restore** (folder or files): every photo is checked present and the right size before anything is touched, then `nbRestore()` runs its usual checks, confirm and vault gate. The one-file Restore refuses `notebuilt-folder` and `notebuilt-pack` files.
 - **Gotcha.** Android folders have no all-or-nothing writes or renames. That is why data files get new names and are never overwritten, and a photo file is never rewritten under a name a kept list uses.
 
+## Themes and lettering — the new look, stage 1 of 7 (th_nb_look1_themes, shipped 2026-12-27)
+
+Built by `fix_nb_look1_themes.py`; gate `node test_look1_themes.mjs .` and `python3 audit_contrast.py` (123 gated pairings). `NB_LOOK` marks the blocks the new look adds.
+
+- **Three themes picked by name, plus Auto.** `NB_THEMES` is `light`, `dark`, `blueprint`; Auto is Day or Night and never Blueprint. The `<head>` script holds the same three so the first frame is right. Saved per phone in `notebuilt.theme`; an older build reads `blueprint` as Auto.
+- **Adding a named theme means the guard too.** The daylight media block is `:root:not([data-theme="dark"]):not([data-theme="blueprint"])`. With two names in it that selector outranks a plain theme block, so a theme left out gets day's colours on a phone set to light and looks right everywhere else. The audit refuses the file.
+- **A theme block names every token the day block names.** The audit refuses one that forgets a token, and refuses a pinned layer (`#viewer,#annotate,#camera,#vault-busy`) that doesn't pin a colour Blueprint sets.
+- **What is drawn on the ground** is `--ground-art` / `--ground-size`, read by `body`, `#lock` and `#vault`. Night and Day: none. Blueprint: the grid, in solid `--grid` colours so the audit can hold text to 4.5:1 on a line.
+- **Corners** are `--radius`, `--radius-sm`, `--r-btn`, `--r-tile`, `--r-pill`. Don't hard-code a radius on anything Blueprint should square.
+- **No `color-scheme` on a theme.** Asked for dark, the phone draws its own tick boxes grey, 2.5:1 on Blueprint's ground. Left alone they are white. The gate reads them off the painted screen.
+- **Fonts** are two subset files in `<style id="nb-fonts">`, after the main stylesheet: Zilla Slab 700 and JetBrains Mono 500 to 600. No request ever leaves the page for them. Body text is the phone's own. Licence in `LICENSE-fonts.txt`; the recipe is in the fix-script.
+
 ## Clear done leaves protected to-dos alone (th_nb_clear_done_protected, shipped 2026-12-25)
 
 Built by `fix_nb_clear_done_protected.py`; gate `node test_clear_done_protected.mjs .` (21 checks; a real vault, locked and unlocked; the pre-fix build `0336a41` and 3 mutants must fail).
