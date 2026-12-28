@@ -82,3 +82,12 @@ Built by `fix_nb_clear_done_protected.py`; gate `node test_clear_done_protected.
 - **The key.** Each row names its control in backticks: the id, else the first `data-` attribute (`data-go` and `data-nav` with their value), else where a link goes. A new control needs its own id or `data-` attribute, or the gate can't tell it apart.
 - **What fails it.** A control in the app with no row, a row for a control the app no longer has, or two rows for one key. The flash button and the update bar can't be reached in headless Chrome; the gate checks they're still in `index.html` instead.
 - **Not yet walked on a phone.** `EGS-STD:controls` goes into `index.html` only after the first walk, recorded on the file's "Walked on a phone" line.
+
+## True wording and the ways to pay (th_nb_true_words, 2026-12-28)
+
+Built by `fix_nb_true_words.py`; gate `node test_true_words.mjs .` (57 checks; the pre-fix build `1d8d9ed` and 3 mutants must fail). It walks all 13 screens `render()` draws by name, and stops if `render()` gains one the walk doesn't name.
+
+- **A way to pay shows only when it's filled in.** `paySet()` / `payTabsLive()` (`NB_TRUE_WORDS`) filter the tabs in `renderSupport()`; `paymentDetailHtml()` and `egsSupportCoreHtml()` stay word for word with the fleet. Today: Interac and Bitcoin. Putting a real Stripe, PayPal or Wise link into `PAYMENT_CONFIG` brings its tab back, and its row goes back into `CONTROLS.md` in the same commit.
+- **Bitcoin** is Edwin's address, the same as Stagger's (confirmed Dec 28). The gate checks it character for character, by its BIP-173 checksum, and through a real tap on Copy address.
+- **The price** on the Pricing card is `nbPriceLine()`, read from `UNLOCK`; it drops out when `EXTERNAL_PURCHASE` is false.
+- **Other gates** tap whatever payment tabs are on screen (`test_controls.mjs`) and leave the card, paypal and wise tabs out of the look comparison by name (`test_look1_themes.mjs`).

@@ -81,24 +81,24 @@ Walked on a phone: not yet
 |---|---|---|---|---|
 | **Share** icon `data-share-house` | shares the project | Opens Share project, where you choose what goes in the file | Does not share anything until **Share project**. Not shown on protected projects | Close the sheet |
 | **Pencil** icon `data-edit-house` | edits the project | Opens Edit project | Does not change anything until **Save** | Close the sheet |
-| The cover picture `data-edit-cover` | nothing, or opens the photo | Opens Choose a photo to crop, then the crop | Does not change the cover until **Use as cover**. With no photos it only says so | Close the sheet |
-| The category emoji `data-open-cat-picker` | nothing | Opens Move to category | Does not move it until you pick one | Close the sheet |
+| The cover picture `data-edit-cover` | nothing, or opens the photo. A screen reader says "Choose and crop the cover photo", but a keyboard can't reach it yet (no `tabindex`); how it looks and keyboard reach wait for Stage 5 of the new look | Opens Choose a photo to crop, then the crop | Does not change the cover until **Use as cover**. With no photos it only says so | Close the sheet |
+| The category emoji `data-open-cat-picker` | nothing. A screen reader says "Move to another category", but a keyboard can't reach it yet (no `tabindex`); how it looks and keyboard reach wait for Stage 5 of the new look | Opens Move to category | Does not move it until you pick one | Close the sheet |
 | **Bin** on a spec `data-del-spec` | deletes the spec | Asks "Delete this spec?", then deletes it | Does not delete without asking | none — asks first |
 | **+ Add spec (paint, flooring, trim…)** `data-add-spec` | adds a spec | Opens Add spec | Does not save until **Add spec** | Close the sheet |
 | **Camera** `data-open-camera` | takes a photo | Opens Notebuilt's own camera for this project | Does not hand you to the phone's camera app | **×** |
 | **Library** `data-add-photo` | adds photos you already have | Opens the phone's photo picker; every photo you pick is added to this project | Does not move or delete the photos on the phone | Delete each one |
 | A photo `data-photo` | opens the photo | Opens it full screen | Does not change it | **×** |
-| **×** on a photo `data-del-photo` | takes it off the project | Asks "Delete this photo?", then deletes it from the phone | Does not keep a copy anywhere | none — asks first |
+| **×** on a photo (Delete photo) `data-del-photo` | deletes the photo | Asks "Delete this photo?", then deletes it from the phone | Does not keep a copy anywhere | none — asks first |
 | **Site Notes** heading, and the card under it `data-open-house-notes` | opens site notes | Opens the full Site Notes page, which saves as you type | Does not clear the notes | Back |
 | A note card (here and on Notes) `data-note` | opens the note | Opens it | Does not change it | Back |
 | **+ Add note** `data-add-note-house` | adds a note to this project | Opens a new note linked to this project | Does not save an empty note | Back |
-| **+ Add to-do** `data-add-house-task` | adds a to-do here | Opens New to-do with this project chosen | Does not save until **Add to today** | Close the sheet |
+| **+ Add to-do** `data-add-house-task` | adds a to-do here | Opens New to-do with this project chosen | Does not save until **Add to-do** | Close the sheet |
 
 ## A protected project
 
 | Control | Looks like it… | Actually does | Does NOT do | Undo |
 |---|---|---|---|---|
-| **Lock** icon (unlocked project) `data-vault-lock-now` | locks this project | Locks the vault: **every** protected project locks, not just this one | Does not delete or change anything | **Unlock** with the passphrase |
+| **Lock** icon (unlocked project, "Lock all protected projects") `data-vault-lock-now` | locks all protected projects | Locks the vault: **every** protected project locks, not just this one, and says "Protected projects locked" | Does not delete or change anything | **Unlock** with the passphrase |
 | **Unlock** (locked project) `data-vault-open` | unlocks this project | Asks for the vault passphrase; the right one unlocks **every** protected project | Does not use your app PIN | **Lock** icon, or Settings → **Lock now** |
 | **Delete this project (N items)** `data-vault-del` | deletes the project | Asks twice, then deletes the project and everything in it | Does not need the passphrase, and keeps no copy | none — asks twice |
 
@@ -157,17 +157,14 @@ Walked on a phone: not yet
 | **Fresh full backup** `data-bk-fresh` | backs up everything again | Saves a full backup that starts a new set of files | Does not delete the old set; you can then | — |
 | **Or pick the backup files** `data-bk-restore-files` | restores from files | Opens a picker for the backup files, checks them, then asks and replaces everything | Does not touch anything until you agree | Restore a newer backup |
 | **Import shared project** `data-import-project` | brings in a project | Opens a file picker and adds the project in the file as a new project | Does not ask, and does not change any project you already have | Delete the new project |
-| **Interac**, **Bitcoin**, **Credit Card**, **PayPal**, **Wise** `data-pay-tab` | shows how to pay | Shows that way to contribute below | Does not pay or charge anything | Tap another |
-| **Open secure checkout** (Credit Card) `a "Open secure checkout"` | opens a card checkout | Opens the link set in the code. **Today it's a placeholder, so it opens a page that doesn't exist** | Does not charge anything | Back |
-| **Donate via PayPal** `a "Donate via PayPal"` | opens PayPal | Opens the link set in the code. **Today it's a placeholder, so it opens a page that doesn't exist** | Does not charge anything | Back |
-| **Send via Wise** `a "Send via Wise"` | opens Wise | Opens the link set in the code. **Today it's a placeholder, so it opens a page that doesn't exist** | Does not charge anything | Back |
+| **Interac**, **Bitcoin** `data-pay-tab` | shows how to pay | Shows that way to contribute below. Only ways that are really set up show: today Interac (the email to send to) and Bitcoin (Edwin's address, with **Copy address**). Credit Card, PayPal and Wise stay hidden until real links go into `PAYMENT_CONFIG`; each then needs its row here again (Open secure checkout, Donate via PayPal, Send via Wise) | Does not pay or charge anything | Tap another |
 
 ## New to-do and Edit to-do
 
 | Control | Looks like it… | Actually does | Does NOT do | Undo |
 |---|---|---|---|---|
 | **Project** `#t-house` | picks a project | Files the to-do under that project. Protected projects aren't offered unless it's already in one | Does not copy it | Pick **— none —** |
-| **Add to today** (new) / **Save** (edit) `#t-save` | adds it for today | Saves the to-do on the To Do list (or the project's) | Does not give it a date; there is no "today" list | Edit it, or delete it |
+| **Add to-do** (new) / **Save** (edit) `#t-save` | adds the to-do | Saves the to-do on the To Do list (or the project's). A new one says "To-do added" | Does not give it a date | Edit it, or delete it |
 | **Status** (edit) `#t-status` | changes status | Sets To do, Doing or Done when saved | Does not save until **Save** | Pick again |
 | **Delete** (edit) `#t-del` | deletes the to-do | Asks "Delete this to-do?", then deletes it. Works inside protected projects too | Does not delete without asking | none — asks first |
 

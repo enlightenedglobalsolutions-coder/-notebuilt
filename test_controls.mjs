@@ -264,7 +264,11 @@ await collect(p, 'Search');
 await at(p, 'settings'); await collect(p, 'Settings');
 await at(p, 'privacy'); await collect(p, 'Privacy');
 await at(p, 'support'); await sleep(400);
-for (const t of ['interac', 'btc', 'card', 'paypal', 'wise']) { await p.tap(`#app [data-pay-tab="${t}"]`); await collect(p, 'Support & Backup, ' + t); }
+// Only the ways to pay that are set up show (th_nb_true_words), so tap every
+// tab that's on screen rather than a fixed five — and there must be some.
+const payTabs = await p.ev(`[...document.querySelectorAll('#app [data-pay-tab]')].map(b=>b.dataset.payTab)`);
+ok(payTabs.length > 0, 'Support & Backup shows at least one way to pay', payTabs);
+for (const t of payTabs) { await p.tap(`#app [data-pay-tab="${t}"]`); await collect(p, 'Support & Backup, ' + t); }
 // The folder backup with a folder already chosen, then the file kind iPhones get.
 await p.ev(`_nbBk.folder='Notebuilt backups'; _nbBk.last={at:Date.now(),photos:4}; render(); true`); await sleep(200);
 await collect(p, 'Support, folder chosen');

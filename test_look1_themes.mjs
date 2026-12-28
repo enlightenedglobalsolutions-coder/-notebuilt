@@ -337,7 +337,11 @@ r = await walk(p, '.egs-tour .egs-tour-card'); ok(r.n >= 5 && r.bad.length === 0
 await p.ev(`EGSTour.stop(); render(); true`); await sleep(120); r = await walk(p, '#app'); ok(r.n >= 6 && r.bad.length === 0, `blueprint: the empty-app card (${r.n})`, r.bad); await closePage(p);
 
 console.log('\n[7] Night and Day are exactly what they were, letter shapes and the theme row aside');
-const LOOKS = `(document.getAnimations().forEach(a=>{ try{ a.finish(); }catch(e){} }), 0) || JSON.stringify([...document.querySelectorAll('#app *, #nav *, #fab, #modal-root *')].filter(e=>!e.closest('svg')&&!(e.closest('.card')&&e.closest('.card').querySelector('[data-theme-set]'))).map(e=>{ const c=getComputedStyle(e);
+// th_nb_true_words hides the Credit Card, PayPal and Wise tabs until real links
+// go in. Those three, by name, are left out of both builds; everything else on
+// Support stays compared, and so do they once they show again in both.
+const PAY_UNSET = '[data-pay-tab="card"],[data-pay-tab="paypal"],[data-pay-tab="wise"]';
+const LOOKS = `(document.getAnimations().forEach(a=>{ try{ a.finish(); }catch(e){} }), 0) || JSON.stringify([...document.querySelectorAll('#app *, #nav *, #fab, #modal-root *')].filter(e=>!e.closest('svg')&&!(e.closest('.card')&&e.closest('.card').querySelector('[data-theme-set]'))&&!e.closest(${JSON.stringify(PAY_UNSET)})).map(e=>{ const c=getComputedStyle(e);
   return [e.tagName+'.'+e.className, c.color, c.backgroundColor, c.backgroundImage.startsWith('url')?'url':c.backgroundImage, c.borderTopColor, c.borderTopWidth, c.borderTopStyle, c.borderRadius, c.padding, c.margin, c.boxShadow, c.fontSize, c.lineHeight, c.letterSpacing, c.opacity].join('|'); }))`;
 async function looks(url, theme) {
   const p = await boot(url, theme), all = {};

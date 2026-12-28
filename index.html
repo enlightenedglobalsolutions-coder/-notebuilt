@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <!-- EGS-STD:coldopen-version -->
 <!-- sw-update-poll interval set to its real 20 min value, device-confirmed at 5 -->
-<script>window.EGS_VERSION = '2026.12.27-0927';</script>
+<script>window.EGS_VERSION = '2026.12.28-1230';</script>
 <title>Notebuilt</title>
 <!-- EGS-STD:themes — §2 row 13. This script runs BEFORE the stylesheet on
      purpose: it stamps the chosen mode on <html> so the very first paint is
@@ -2317,12 +2317,14 @@
 
 const APP_NAME = "Notebuilt";   /* <-- change here + in manifest.webmanifest + <title> to rename */
 /* CHUNK16_SUPPORT_PAGE
-   Fill in your real BTC / Stripe / PayPal / Wise values below.
-   Interac is already your real EGS details. */
+   Fill in your real Stripe / PayPal / Wise values below. A way to pay shows
+   on Support & Backup only once its value here is real (NB_TRUE_WORDS,
+   paySet() beside renderSupport()). Interac and Bitcoin are Edwin's real
+   details; the Bitcoin address is the one Stagger shows, confirmed Dec 28. */
 const PAYMENT_CONFIG = {
   interacEmail: 'egspay.pay@gmail.com',
   interacMemo: 'Notebuilt Donation',
-  btc: 'YOUR_BTC_ADDRESS',
+  btc: 'bc1qdznclm0fmtvneegrfm8vefqgqmawnrw7wtn5es',
   stripe: 'STRIPE_PAYMENT_LINK',
   paypal: 'PAYPAL_DONATE_LINK',
   wise: 'WISE_PAYMENT_LINK'
@@ -3357,7 +3359,7 @@ const NB_TOUR_COPY={
     tour:'Walkthrough', tourSub:'A one-minute tour, using the sample job.', replay:'Replay',
     sample:'Sample job', sampleSub:'A filled-in job to look around in, or to show someone. It doesn’t count toward your free projects.',
     sampleHere:'Loaded. It doesn’t count toward your free projects.', load:'Load', remove:'Remove',
-    check:'Checklist', checkSub:'Five first steps, shown on To Do until they’re done.', show:'Show', hide:'Hide',
+    check:'Checklist', checkSub:'First steps, shown on To Do until they’re done.', show:'Show', hide:'Hide',
     removeAsk:'Remove the sample job and everything in it?\n\nTo-dos and notes you added to it yourself stay, unfiled. Its photos go with it.',
     removed:'Sample job removed', loading:'Loading the sample job…', loaded:'Sample job loaded',
     already:'The sample job is already here' },
@@ -5405,7 +5407,7 @@ function renderHouse(id){
            choosing files that already exist, not capturing. -->
       <button class="photo-add" data-open-camera="${h.id}" aria-label="Take photo">${I.camera}<span>Camera</span></button>
       <label class="photo-add" aria-label="Choose from library">${I.images}<span>Library</span><input type="file" accept="image/*" multiple hidden data-add-photo></label>
-      ${photos.map(pid=>`<div class="ph" data-photo="${pid}"><button class="x" data-del-photo="${pid}" aria-label="Remove photo">${I.x}</button></div>`).join('')}
+      ${photos.map(pid=>`<div class="ph" data-photo="${pid}"><button class="x" data-del-photo="${pid}" aria-label="Delete photo">${I.x}</button></div>`).join('')}
     </div>`;
 
   const houseTasks=tasks.filter(t=>t.houseId===id).sort((a,b)=>(a.status==='done')-(b.status==='done')||b.createdAt-a.createdAt);
@@ -5424,12 +5426,12 @@ function renderHouse(id){
   return `<div class="topbar">
     <button class="icon-btn" data-back aria-label="Back">${I.back}</button>
     <div class="grow"><span class="eyebrow">${h.protected?'Protected · unlocked':'Project'}</span><h1 class="truncate">${esc(h.name)}</h1></div>
-    ${h.protected?`<button class="icon-btn" data-vault-lock-now aria-label="Lock this project now">${I.lock}</button>`:`<button class="icon-btn" data-share-house="${h.id}" aria-label="Share project">${I.share}</button>`}
+    ${h.protected?`<button class="icon-btn" data-vault-lock-now aria-label="Lock all protected projects">${I.lock}</button>`:`<button class="icon-btn" data-share-house="${h.id}" aria-label="Share project">${I.share}</button>`}
     <button class="icon-btn" data-edit-house="${h.id}" aria-label="Edit project">${I.edit}</button>
   </div>
   <div class="wrap">
-    <div class="house-cover" data-edit-cover="${h.id}" style="border-radius:var(--radius);overflow:hidden;margin-bottom:4px;cursor:pointer" ${cover?`data-cover="${cover}"`:''}>${cover?'':`<div class="blueprint"></div>${I.house}`}</div>
-    <div class="row" style="margin:10px 0 2px"><span class="cat-badge" data-open-cat-picker="${esc(h.id)}" style="cursor:pointer" title="Tap to move to another category">${esc(categoryIcon(h.category))}</span><span class="chip status-${esc(h.status)}">${esc(h.status)}</span>${h.jobType&&JOB_TYPE_LABEL[h.jobType]?`<span class="chip" style="color:var(--paper-dim)">${esc(JOB_TYPE_LABEL[h.jobType])}</span>`:''}${addr?`<span class="muted truncate" style="font-size:13px">${esc(addr)}</span>`:''}</div>
+    <div class="house-cover" data-edit-cover="${h.id}" role="button" aria-label="Choose and crop the cover photo" style="border-radius:var(--radius);overflow:hidden;margin-bottom:4px;cursor:pointer" ${cover?`data-cover="${cover}"`:''}>${cover?'':`<div class="blueprint"></div>${I.house}`}</div>
+    <div class="row" style="margin:10px 0 2px"><span class="cat-badge" data-open-cat-picker="${esc(h.id)}" role="button" aria-label="Move to another category" style="cursor:pointer" title="Tap to move to another category">${esc(categoryIcon(h.category))}</span><span class="chip status-${esc(h.status)}">${esc(h.status)}</span>${h.jobType&&JOB_TYPE_LABEL[h.jobType]?`<span class="chip" style="color:var(--paper-dim)">${esc(JOB_TYPE_LABEL[h.jobType])}</span>`:''}${addr?`<span class="muted truncate" style="font-size:13px">${esc(addr)}</span>`:''}</div>
 
     ${specBlocks||''}
     <button class="btn block sm" data-add-spec style="margin:2px 0 4px">${I.plus} Add spec (paint, flooring, trim…)</button>
@@ -5904,7 +5906,7 @@ function renderSettings(){
     ${nbStartSettingsHtml()}
 
     <div class="sec-head"><span class="label">Units</span><span class="rule"></span></div>
-    <div class="card row"><div class="grow"><div>Measurements</div><div class="muted" style="font-size:13px">Default for the calculator and measurement fields. You can switch per screen too.</div></div>
+    <div class="card row"><div class="grow"><div>Measurements</div><div class="muted" style="font-size:13px">Default for the calculator and measurement fields. Switching it in the calculator changes it here too.</div></div>
       <div class="unit-toggle"><button class="${(settings.units||'imperial')==='imperial'?'on':''}" data-units-set="imperial">ft/in</button><button class="${settings.units==='metric'?'on':''}" data-units-set="metric">metric</button></div></div>
 
     <div class="sec-head"><span class="label">Photos</span>${nbHelpMark('photos')}<span class="rule"></span></div>
@@ -5958,14 +5960,14 @@ function openTaskSheet(houseId=null){
   sheet(`<h2>New to-do</h2>
     <div class="field"><input class="input" id="t-text" placeholder="What needs doing?" autofocus></div>
     <div class="field"><label>Project (optional)</label><select class="input" id="t-house"><option value="">— none —</option>${opts}</select></div>
-    <button class="btn primary block" id="t-save">Add to today</button>`);
+    <button class="btn primary block" id="t-save">Add to-do</button>`);
   const inp=$mr.querySelector('#t-text'); setTimeout(()=>inp.focus(),50);
   const submit=async()=>{ const text=inp.value.trim(); if(!text){inp.focus();return;}
     const hid=$mr.querySelector('#t-house').value||null;
     const nt={id:uid(),text,status:'todo',houseId:hid,createdAt:now(),updatedAt:now(),doneAt:null,dueDate:null};
     tasks.push(nt);
     if(!(await vaultAlignRecord(nt,['text'],hid))){ tasks.pop(); toast('Unlock the vault to add that'); return; }
-    persist.tasks(); closeSheet(); render(); toast('Added to Today'); };
+    persist.tasks(); closeSheet(); render(); toast('To-do added'); };
   $mr.querySelector('#t-save').onclick=submit;
   inp.addEventListener('keydown',e=>{ if(e.key==='Enter') submit(); });
 }
@@ -6218,7 +6220,7 @@ function bind(){
     body:'Enter your vault passphrase. This is not your app PIN, and there is no way to recover it.'
   }));
   const vLockNow=$app.querySelector('[data-vault-lock-now]');
-  if(vLockNow) vLockNow.onclick=()=>{ vaultRelock(); toast('Locked'); };
+  if(vLockNow) vLockNow.onclick=()=>{ vaultRelock(); toast('Protected projects locked'); };
   $app.querySelectorAll('[data-vault-del]').forEach(b=>b.onclick=()=>vaultDeleteLocked(b.dataset.vaultDel));
   $app.querySelectorAll('[data-edit-house]').forEach(b=>b.onclick=()=>openHouseSheet(houseById(b.dataset.editHouse)));
   $app.querySelectorAll('[data-share-house]').forEach(b=>b.onclick=()=>openShareSheet(b.dataset.shareHouse));
@@ -6445,7 +6447,7 @@ function bindCopyButtons(scope){
 const APP_BACKUP_DESC = "Save your projects, photos, notes and to-dos to a file. Keep it safe \u2014 you can restore it anytime, even on a new phone or after reinstalling.<br><br>Anything in a protected project stays encrypted inside the file, so the backup is safe to store anywhere \u2014 a copy of it gives up nothing without your vault passphrase.";
 const APP_MONETIZATION = {
   model: 'paid', // 'paid' or 'free' \u2014 controls the section label below
-  blurb: "Notebuilt is a one-time purchase \u2014 no subscription, no trial that runs out, no features held hostage after 30 days. Pay once and it's yours, priced like a real tool because it's built to save you real time on the job. [Edit this line with your actual price once it's set.]"
+  blurb: "Notebuilt is a one-time purchase \u2014 no subscription, no trial that runs out, no features held hostage after 30 days. Pay once and it's yours, priced like a real tool because it's built to save you real time on the job."
 };
 
 /* ============================================================
@@ -6463,8 +6465,24 @@ const SHARE_APP_LINE = 'Notebuilt — the field notebook for construction crews.
    both, so its SKIP at the deploy gate was silence on a row this app really
    implements, not a legitimate omission. §7 has recorded it as owed since
    2026-08-16. This is the next touch. */
+/* NB_TRUE_WORDS — a way to pay shows only once it is really filled in, so
+   nobody is offered a tab that leads to a placeholder. Filtered here, in the
+   app's own block, so paymentDetailHtml() and egsSupportCoreHtml() stay word
+   for word with the rest of EGS. paySet() follows Stagger's. */
+const PAY_PLACEHOLDERS = ['YOUR_BTC_ADDRESS','STRIPE_PAYMENT_LINK','PAYPAL_DONATE_LINK','WISE_PAYMENT_LINK'];
+const PAY_TAB_FIELD = { interac:'interacEmail', btc:'btc', card:'stripe', paypal:'paypal', wise:'wise' };
+function paySet(v){ return typeof v==='string' && v.trim()!=='' && PAY_PLACEHOLDERS.indexOf(v)<0; }
+function payTabsLive(){ return PAYMENT_TABS.filter(t=>paySet(PAYMENT_CONFIG[PAY_TAB_FIELD[t.id]])); }
+/* The price, read from UNLOCK so the card can't drift from the unlock sheet.
+   A build that may not point at an outside checkout leaves it out. */
+function nbPriceLine(){
+  if(!UNLOCK.EXTERNAL_PURCHASE) return '';
+  return ' Free with up to '+UNLOCK.FREE_PROJECTS+' projects. '+esc(UNLOCK.PRICE)+' once unlocks as many as you need.';
+}
 function renderSupport(){
-  const tabs=PAYMENT_TABS.map(t=>`<button class="btn sm ${t.id===supportTab?'primary':''}" data-pay-tab="${t.id}">${t.label}</button>`).join('');
+  const live=payTabsLive();
+  if(!live.some(t=>t.id===supportTab)) supportTab=live.length?live[0].id:'';
+  const tabs=live.map(t=>`<button class="btn sm ${t.id===supportTab?'primary':''}" data-pay-tab="${t.id}">${t.label}</button>`).join('');
   return `<div class="topbar">
     <button class="icon-btn" data-back aria-label="Back">${I.back}</button>
     <div class="grow"><span class="eyebrow">${esc(APP_NAME)}</span><h1>Support &amp; Backup</h1></div>
@@ -6484,7 +6502,7 @@ function renderSupport(){
     <label class="btn block" style="margin:10px 0 22px;display:flex;align-items:center;justify-content:center;gap:8px">${I.upload} Import shared project<input type="file" accept="application/json,.json" hidden data-import-project></label>
 
     <div class="sec-head"><span class="label">${APP_MONETIZATION.model==='paid'?'Pricing':'Free, always'}</span><span class="rule"></span></div>
-    <div class="card muted" style="font-size:13.5px;line-height:1.6">${APP_MONETIZATION.blurb}</div>
+    <div class="card muted" style="font-size:13.5px;line-height:1.6">${APP_MONETIZATION.blurb}${nbPriceLine()}</div>
 
     ${egsSupportCoreHtml(tabs)}
   </div>`;
@@ -6699,11 +6717,11 @@ function camDrawIntro(){
     +'<span class="cam-title">Camera</span><span style="width:46px"></span></div>'
     +'<div class="cam-stage" style="align-items:flex-start"><div class="cam-msg">'
     +'<b>Notebuilt needs the camera</b>'
-    +'For a protected project the photo is taken inside the app rather than by handing you '
+    +'Photos are taken inside the app rather than by handing you '
     +'to the phone\'s camera app. That hand-off is where photos have been getting lost: '
     +'Android can reclaim Notebuilt while the camera app is in front, and the picture never '
-    +'comes back. Taking it here means it is encrypted and saved within milliseconds, and '
-    +'there is no moment where it can go missing.<br><br>'
+    +'comes back. Taking it here means it is saved within milliseconds, and encrypted if the '
+    +'project is protected. There is no moment where it can go missing.<br><br>'
     +'Your phone will ask for permission next. The camera runs only while this screen is '
     +'open, and nothing leaves the device.'
     +'</div></div>'
@@ -8334,7 +8352,7 @@ function nbBackupCardsHtml(){
     return lab('Backup folder')
       + note(f ? `Backing up to <b style="color:var(--paper)">${esc(f)}</b>. `
                  +(l ? `Last backup ${esc(relDate(l.at))}, ${esc(nbBkPlural(l.photos,'photo'))} in it.` : 'Nothing in it yet.')
-                 +` Each backup adds only new photos, and photos you delete come out of it two backups later.`
+                 +` Each backup adds only new photos, and photos you delete come out of it two backups later. Changing the folder backs up into the new one right away.`
                : 'Pick a folder once. Each backup then adds only the photos that are new, as ordinary photo files, and photos you delete come out of it too.')
       + `<div class="row" style="gap:10px;margin:10px 0 0">`
       + (f ? `<button class="btn primary" style="flex:1" data-bk-now>${I.download} Back up now</button><button class="btn" style="flex:1" data-bk-choose>Change folder</button>`
