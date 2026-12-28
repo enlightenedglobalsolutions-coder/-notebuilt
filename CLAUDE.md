@@ -66,10 +66,19 @@ Built by `fix_nb_look1_themes.py`; gate `node test_look1_themes.mjs .` and `pyth
 - **No `color-scheme` on a theme.** Asked for dark, the phone draws its own tick boxes grey, 2.5:1 on Blueprint's ground. Left alone they are white. The gate reads them off the painted screen.
 - **Fonts** are two subset files in `<style id="nb-fonts">`, after the main stylesheet: Zilla Slab 700 and JetBrains Mono 500 to 600. No request ever leaves the page for them. Body text is the phone's own. Licence in `LICENSE-fonts.txt`; the recipe is in the fix-script.
 
-## Clear done leaves protected to-dos alone (th_nb_clear_done_protected, shipped 2026-12-25)
+## Clear done leaves protected to-dos alone (th_nb_clear_done_protected, shipped 2026-12-26)
 
 Built by `fix_nb_clear_done_protected.py`; gate `node test_clear_done_protected.mjs .` (21 checks; a real vault, locked and unlocked; the pre-fix build `0336a41` and 3 mutants must fail).
 
 - **Rule.** Clear done on To Do counts and removes only what To Do shows: done and not `isProtected()`, the same test `renderToday()` uses (`NB_CLEAR_DONE_SCOPE`). The number in the confirm is the number on screen.
 - **Protected to-dos** are never bulk-cleared, locked or not. They're deleted one at a time inside their project (Edit to-do → Delete).
 - **Any redraw of the To Do list** (th_nb_new_look Stage 3) keeps the list filter and the Clear done filter on the same test, and re-runs this gate.
+
+## Controls register (th_nb_controls, 2026-12-28)
+
+`CONTROLS.md` states what every tab, button, picker and tappable row does, in the five columns of `../../EGS-STANDARDS.md` §2 row 17. Gate: `node test_controls.mjs .` (about a minute; real Chrome walks every screen, sheet and layer with the sample job and a protected project).
+
+- **Same commit.** Any change that adds, removes, renames or changes what a tab or button does updates `CONTROLS.md` in that commit, and re-runs the gate. The new-look stages are checked against it.
+- **The key.** Each row names its control in backticks: the id, else the first `data-` attribute (`data-go` and `data-nav` with their value), else where a link goes. A new control needs its own id or `data-` attribute, or the gate can't tell it apart.
+- **What fails it.** A control in the app with no row, a row for a control the app no longer has, or two rows for one key. The flash button and the update bar can't be reached in headless Chrome; the gate checks they're still in `index.html` instead.
+- **Not yet walked on a phone.** `EGS-STD:controls` goes into `index.html` only after the first walk, recorded on the file's "Walked on a phone" line.
