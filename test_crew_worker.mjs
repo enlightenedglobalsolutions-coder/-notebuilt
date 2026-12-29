@@ -109,6 +109,8 @@ const until = async (p, expr, ms = 4000) => { for (let i = 0; i < ms / 50; i++) 
 const crewDump = p => p.ev(`crewAll().then(a=>JSON.stringify(a.sort((x,y)=>x.key<y.key?-1:1)))`);
 const sheetText = p => p.ev(`document.getElementById('modal-root').innerText`);
 const appText = p => p.ev(`document.getElementById('app').innerText`);
+// th_nb_report_sent: a share alone marks nothing — the worker answers "Did your report go?".
+const sentIt = async p => { await until(p, `!!document.querySelector('#modal-root [data-crew-sent-manual]')`); await p.ev(`document.querySelector('#modal-root [data-crew-sent-manual]').click()`); await sleep(300); };
 const historyHasCrew = async p => (await p.send('Page.getNavigationHistory')).entries.some(e => e.url.includes('#crew='));
 const local = link => link.replace('https://notebuilt.ca/', `${ORIGIN}/index.html`);
 
@@ -290,7 +292,7 @@ for (const [k, payload] of Object.entries(hostile)) {
 console.log('\n[7] report — what the boss receives');
 p = await openPage(APP);
 await p.ev(`window.__shared=[]; navigator.share=async d=>{ __shared.push(d.text); }; go('crewlist',${JSON.stringify(KEY)}); true`); await sleep(400);
-await p.ev(`document.querySelector('[data-crew-report]').click()`); await until(p, `__shared.length===1`);
+await p.ev(`document.querySelector('[data-crew-report]').click()`); await until(p, `__shared.length===1`); await sentIt(p);
 let shared = await p.ev(`__shared[0]`);
 const [line, link] = shared.split('\n');
 ok(/^Joe · Oak St reno · \w+: 1 done, 1 waiting, 7 open$/.test(line), 'one-line summary', line);
@@ -320,10 +322,10 @@ await p.ev(`(async()=>{ const rec=crewByKey(${JSON.stringify(KEY)}); let st=rec.
 await p.ev(`document.querySelector('[data-crew-report]').click()`); await until(p, `!!document.querySelector('[data-crew-part]')`);
 const nParts = await p.ev(`document.querySelectorAll('[data-crew-part]').length`);
 ok(nParts >= 2, `ten 280-character notes go out as ${nParts} parts`);
-await p.ev(`document.querySelector('[data-crew-part="1"]').click()`); await until(p, `__shared.length===1`); await sleep(200);
+await p.ev(`document.querySelector('[data-crew-part="1"]').click()`); await until(p, `__shared.length===1`); await sentIt(p); await sleep(200);
 let rep = JSON.parse(await crewDump(p)).find(r => r.key === KEY).report;
 ok(rep.send.ticked.join() === '1' && /1 of \d+ sent/.test(await sheetText(p)), 'part 1 ticked, the report not yet counted as sent', rep);
-for (let i = 2; i <= nParts; i++) { await p.ev(`document.querySelector('[data-crew-part="${i}"]').click()`); await until(p, `__shared.length===${i}`); await sleep(200); }
+for (let i = 2; i <= nParts; i++) { await p.ev(`document.querySelector('[data-crew-part="${i}"]').click()`); await until(p, `__shared.length===${i}`); await sentIt(p); await sleep(200); }
 rep = JSON.parse(await crewDump(p)).find(r => r.key === KEY).report;
 ok(rep.send.ticked.length === nParts && rep.lastSentAt > 0, 'every part ticked: the report counts as sent');
 const partsOk = JSON.parse(await B(`(async()=>{ let rec={}; for(const t of ${JSON.stringify(await p.ev('__shared'))}){ const l=t.split('\\n')[1];

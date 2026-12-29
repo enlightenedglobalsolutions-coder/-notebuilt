@@ -91,3 +91,11 @@ Built by `fix_nb_true_words.py`; gate `node test_true_words.mjs .` (57 checks; t
 - **Bitcoin** is Edwin's address, the same as Stagger's (confirmed Dec 28). The gate checks it character for character, by its BIP-173 checksum, and through a real tap on Copy address.
 - **The price** on the Pricing card is `nbPriceLine()`, read from `UNLOCK`; it drops out when `EXTERNAL_PURCHASE` is false.
 - **Other gates** tap whatever payment tabs are on screen (`test_controls.mjs`) and leave the card, paypal and wise tabs out of the look comparison by name (`test_look1_themes.mjs`).
+
+## A crew report counts as sent only when the worker says so (th_nb_report_sent, 2026-12-29)
+
+Built by `fix_nb_report_sent.py`; gate `node test_report_sent.mjs .` (70 checks: 65 on the build, then the pre-fix build `993c35a` and 4 mutants must each fail a scenario). Leaving the app is real in the gate: a foreground tab makes Chrome hide the page. A scenario that throws still closes its pages (`runScen`); a leaked page holds the databases and the next wipe hangs. Every DevTools call has 30 s (`CDP_LIMIT_MS`): Chrome twice dropped a reply to a tab call, so a call that runs out stops the run with exit 3, naming the call. It is never a failed check or a caught mutant.
+
+- **Rule.** `crewShareText(text, boss)` resolves true only on **I've sent it**. A share or a copy is followed by "Did your report go?"; Cancel in the share sheet asks nothing. All three sheets use `data-crew-sent-manual` / `data-crew-sent-cancel`, "I've sent it" / "Not yet" (`NB_REPORT_SENT`).
+- **Survives leaving.** `_crewAsk` holds the open question. A sheet closed while the page is hidden (vaultRelock) stays pending and is drawn again on return; closed in sight, it is "Not yet". In parts, every way out resolves false and `draw()` brings the parts back with their ticks.
+- **Gotcha.** This code sits above `const $mr`. Touch `$mr` only inside a function: the observer is made on the first question. A top-level `observe($mr)` passed the syntax check and stopped the app booting.

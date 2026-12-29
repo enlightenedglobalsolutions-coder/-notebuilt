@@ -352,6 +352,12 @@ await p.ev(`(()=>{ Object.defineProperty(navigator,'share',{value:undefined,conf
 await p.ev(`(()=>{ closeSheet(); void crewShareText('Joe · Oak St reno'); return true; })()`); await sleep(300);
 await collect(p, 'Send this to your boss sheet');
 await p.ev(`closeSheet(); true`);
+// th_nb_report_sent: after a copy (or a share), the worker is asked whether it went.
+await p.ev(`(()=>{ navigator.clipboard.writeText=()=>Promise.resolve(); void crewShareText('Joe · Oak St reno'); return true; })()`); await sleep(300);
+const askKeys = await collect(p, 'Did your report go? sheet');
+ok(await p.ev(`(document.querySelector('#modal-root h2')||{}).textContent==='Did your report go?'`) && askKeys.some(k => k.includes('data-crew-sent-manual')) && askKeys.some(k => k.includes('data-crew-sent-cancel')),
+  'the Did your report go? sheet opens, on the copy sheet\'s two keys', askKeys);
+await p.ev(`closeSheet(); true`);
 await p.ev(`(()=>{ const real=EGSCrew.split; EGSCrew.split=async w=>{ const r=await real(w); return r.ok ? Object.assign({}, r, {parts:[Object.assign({},r.parts[0],{part:1}), Object.assign({},r.parts[0],{part:2})]}) : r; }; return true; })()`);
 await p.ev(`(()=>{ void crewSendReport(${JSON.stringify(KEY)}); return true; })()`); await sleep(500);
 await collect(p, 'Send report, in parts sheet');

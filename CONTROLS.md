@@ -303,16 +303,16 @@ Walked on a phone: not yet
 | **Cancel** (crew list arriving) `data-crew-cancel` | closes it | Closes it | Does not save the list | Open the link again |
 | The circle beside a crew task `data-crew-punch` | ticks it done | Marks it Done, or back to Open | Does not send anything to the boss | Tap again |
 | A crew task's text `data-crew-task` | opens it | Opens the Task sheet | Does not change it | Close the sheet |
-| **Send report** `data-crew-report` | sends your progress to the boss | Builds the report and opens the phone's share sheet. It counts as sent as soon as the share sheet closes without Cancel, or, where there's no share sheet, as soon as it's copied | Does not check that a text really went to the boss | Send it again |
+| **Send report** `data-crew-report` | sends your progress to the boss | Builds the report and opens the phone's share sheet, or copies it where there's no share sheet. Then asks **Did your report go?**, and counts it as sent only on **I've sent it**. Cancel in the share sheet asks nothing | Does not check that a text really went to the boss; a share or a copy alone marks nothing | Send it again |
 | **Open** / **Done** / **Waiting on** `data-crew-st` | picks the status | Picks the status, saved with **Save** | Does not save yet | Pick again |
 | **Electrician**, **Plumber**, **Materials**, **Inspection**, **Boss** `data-crew-q` | adds that to the note | Picks Waiting on and adds "Waiting on …" to the note | Does not save yet | Edit the note |
 | **Save** (task) `data-crew-save` | saves | Saves the status and note on this phone | Does not send them; **Send report** does | Change and save again |
 | **All crew lists** `data-go="crew"` | opens all crew lists | Opens Crew lists | Does not change anything | Back |
 | **OK** `data-crew-ok` | closes it | Closes the message | Does not change anything | — |
 | **Edit that note** `data-crew-fix` | edits the note | Opens the task whose note is too long | Does not send anything | — |
-| **I've sent it** `data-crew-sent-manual` | says you sent it | Marks the report sent | Does not send anything itself | Send it again |
-| **Not now** (send this to your boss) `data-crew-sent-cancel` | closes it | Closes the sheet | Does not mark the report sent | **Send report** |
-| **Send report, part N of M** `data-crew-part` | sends that part | Opens the share sheet for that part and ticks it once shared | Does not send the other parts | Tap it again |
+| **I've sent it** `data-crew-sent-manual` | says you sent it | On **Did your report go?** or **Send this to your boss**: marks the report sent, or, in parts, ticks that part and goes back to the parts | Does not send anything itself | Send it again |
+| **Not yet** (did your report go? / send this to your boss) `data-crew-sent-cancel` | closes it | Closes the question and leaves the report unsent; in parts, goes back to the parts with their ticks. Tapping outside or the phone's back does the same. Leaving the app doesn't: the question is there when you come back | Does not mark the report sent | **Send report** |
+| **Send report, part N of M** `data-crew-part` | sends that part | Opens the share sheet for that part, then asks **Did your report go?**; ticks it only on **I've sent it** | Does not send the other parts. Starting **Send report** again starts the parts over | Tap it again |
 
 ## Setting up the vault, and restoring a protected backup
 

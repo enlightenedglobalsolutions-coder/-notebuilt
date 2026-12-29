@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <!-- EGS-STD:coldopen-version -->
 <!-- sw-update-poll interval set to its real 20 min value, device-confirmed at 5 -->
-<script>window.EGS_VERSION = '2026.12.28-1230';</script>
+<script>window.EGS_VERSION = '2026.12.29-1617';</script>
 <title>Notebuilt</title>
 <!-- EGS-STD:themes — §2 row 13. This script runs BEFORE the stylesheet on
      purpose: it stamps the chosen mode on <html> so the very first paint is
@@ -4119,26 +4119,70 @@ function crewWeekday(day){
   return new Date(+m[1],+m[2]-1,+m[3]).toLocaleDateString(undefined,{weekday:'short'});
 }
 /* Share, then clipboard, then the text on screen — there is always a way to
-   get it out. Resolves true once it has left (shared or copied), false if the
-   person backed out. `onManual` is called when they confirm a hand copy. */
-async function crewShareText(text){
+   get it out.
+   NB_REPORT_SENT (th_nb_report_sent, decided by Edwin Dec 28) — the phone
+   can't see whether a text went. A share sheet that closes without Cancel, or
+   a copy, proves nothing, so after either one the worker is asked, and this
+   resolves true ONLY on "I've sent it". "Not yet", tapping outside or the
+   phone's back resolve false. Cancel in the share sheet asks nothing and
+   resolves false. The no-share, no-clipboard sheet asks the same way, with the
+   same keys and words. `boss` names who it goes to; without it, "your boss". */
+/* The one open question. A question closed while the page is HIDDEN was not
+   answered: with a protected project unlocked, leaving for the texting app
+   runs vaultRelock(), which closes every sheet. So it stays pending and is
+   drawn again when the page is visible. Closed with the page in sight, it is
+   the worker's "not yet". If the app is closed first it is simply lost, and
+   the report stays unsent — sending again is harmless, every report is whole. */
+let _crewAsk=null;
+function crewAskDraw(){
+  const a=_crewAsk; if(!a) return;
+  sheet(a.html,'crewreport');
+  a.node=$mr.firstElementChild;
+  bindCopyButtons($mr);
+  const answer=v=>{ if(_crewAsk!==a) return; _crewAsk=null; closeSheet(); a.resolve(v); };
+  $mr.querySelector('[data-crew-sent-manual]').onclick=()=>answer(true);
+  $mr.querySelector('[data-crew-sent-cancel]').onclick=()=>answer(false);
+}
+function crewAskClosed(){
+  const a=_crewAsk; if(!a || !a.node || $mr.contains(a.node)) return;
+  a.node=null;
+  if(document.visibilityState==='hidden') return;
+  _crewAsk=null; a.resolve(false);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible' && _crewAsk && !_crewAsk.node) crewAskDraw();
+});
+/* Watched from the first question on, never at load: this code runs before
+   $mr is declared, and touching it here would stop the app booting. */
+let _crewAskWatch=null;
+function crewAsk(html){
+  if(!_crewAskWatch){ _crewAskWatch=new MutationObserver(crewAskClosed); _crewAskWatch.observe($mr,{childList:true}); }
+  return new Promise(resolve=>{
+    const prev=_crewAsk; _crewAsk=null; if(prev) prev.resolve(false);
+    _crewAsk={html, resolve, node:null};
+    crewAskDraw();
+  });
+}
+async function crewShareText(text, boss){
+  let gone=false;
   if(navigator.share){
-    try{ await navigator.share({ text }); return true; }
+    try{ await navigator.share({ text }); gone=true; }
     catch(err){ if(err && err.name==='AbortError') return false; }
   }
-  try{ await navigator.clipboard.writeText(text); toast('Copied — paste it into a text to your boss'); return true; }
-  catch(e){}
-  return await new Promise(resolve=>{
-    sheet('<h2>Send this to your boss</h2>'
+  if(!gone){
+    try{ await navigator.clipboard.writeText(text); toast('Copied — paste it into a text to your boss'); gone=true; }
+    catch(e){}
+  }
+  if(gone) return await crewAsk('<h2>Did your report go?</h2>'
+      +'<div class="muted" style="font-size:14px;line-height:1.6;margin-bottom:14px" data-crew-ask>I can’t see whether your text went. Once it’s on its way to '+esc(boss||'your boss')+', tap I’ve sent it.</div>'
+      +'<button class="btn primary block" data-crew-sent-manual>I’ve sent it</button>'
+      +'<button class="btn block" data-crew-sent-cancel style="margin-top:8px">Not yet</button>');
+  return await crewAsk('<h2>Send this to your boss</h2>'
       +'<div class="muted" style="font-size:13px;margin-bottom:10px">Copy it and paste it into a text:</div>'
       +'<div class="card mono" style="font-size:12.5px;word-break:break-all;line-height:1.6;white-space:pre-wrap">'+esc(text)+'</div>'
       +'<button class="btn primary block" data-copy="'+esc(text)+'" style="margin-top:10px">Copy</button>'
       +'<button class="btn block" data-crew-sent-manual style="margin-top:8px">I’ve sent it</button>'
-      +'<button class="btn block" data-crew-sent-cancel style="margin-top:8px">Not now</button>','crewreport');
-    bindCopyButtons($mr);
-    $mr.querySelector('[data-crew-sent-manual]').onclick=()=>{ closeSheet(); resolve(true); };
-    $mr.querySelector('[data-crew-sent-cancel]').onclick=()=>{ closeSheet(); resolve(false); };
-  });
+      +'<button class="btn block" data-crew-sent-cancel style="margin-top:8px">Not yet</button>');
 }
 async function crewMarkReport(key, report){
   const rec=crewByKey(key); if(!rec) return;
@@ -4165,7 +4209,7 @@ async function crewSendReport(key){
     +c.done+' done, '+c.waiting+' waiting, '+c.open+' open';
   const N=sp.parts.length;
   if(N===1){
-    if(await crewShareText(line+'\n'+sp.parts[0].link)){
+    if(await crewShareText(line+'\n'+sp.parts[0].link, L.boss.name)){
       await crewMarkReport(key, {lastSentAt:whole.sentAt, send:{id:sp.sendId, parts:1, ticked:[1]}});
       toast('Report sent');
     }
@@ -4180,7 +4224,7 @@ async function crewSendReport(key){
       <div class="muted" style="font-size:12.5px;margin-top:6px" data-crew-ticks>${ticked.length} of ${N} sent</div>`,'crewreport');
     $mr.querySelectorAll('[data-crew-part]').forEach(b=>b.onclick=async()=>{
       const n=+b.dataset.crewPart, p=sp.parts.find(x=>x.part===n);
-      if(!(await crewShareText(line+' (part '+n+' of '+N+')\n'+p.link))){ draw(); return; }
+      if(!(await crewShareText(line+' (part '+n+' of '+N+')\n'+p.link, L.boss.name))){ draw(); return; }
       if(!ticked.includes(n)) ticked.push(n);
       ticked.sort((a,b)=>a-b);
       const all=ticked.length===N;
