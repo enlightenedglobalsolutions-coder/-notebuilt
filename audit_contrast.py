@@ -41,6 +41,17 @@ Two pairings are checked on their own terms:
                                version stamp sit on the bare ground, so its
                                lines run behind them. NB_LOOK
 
+  text roles on a speck        4.5:1, and --line-strong 3:1, on the darkest or
+                               lightest speck of the paper grain, for the same
+                               reason. The specks' colours are read out of the
+                               tiles in <style id="nb-grain">. NB_LOOK2
+
+  the tab bar                  4.5:1 — --nav-ink and --brass on --nav-bg, which
+                               is a ground of its own. NB_LOOK2
+
+  --on-brass on --add-art      4.5:1 — the plus, on every shade of the add
+                               button's metal. NB_LOOK2
+
   --line-strong on grounds     3:1 — an outline that IS the control (the
                                empty to-do punch, an unfilled PIN dot, the
                                dashed add-photo tile) is information, and
@@ -81,8 +92,15 @@ refused outright (NB_LOOK):
     quietly stay night's
   * a colour Blueprint sets and the pinned layers don't pin: the camera and
     the photo viewer would pick up blue
+
+And two for the grain (NB_LOOK2):
+  * a daylight block that sets --ground-art itself: the specks are read
+    through --grain, so a tile put straight on the page would go unchecked
+  * a tile whose colours can't be read (not an indexed PNG)
 """
+import base64
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -123,6 +141,35 @@ def contrast(fg, bg):
 # ---------- reading the tokens out of the stylesheet ----------
 
 TOKEN_RE = re.compile(r"(--[a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{3,8})")
+
+
+def specks(html, name):
+    # NB_LOOK2 — the see-through colours in a grain tile: [(r, g, b, alpha 0-1)]
+    m = re.search(r"--" + name + r":url\(data:image/png;base64,([A-Za-z0-9+/=]+)\)", html)
+    if not m:
+        raise SystemExit(f"audit: no --{name} tile in the page")
+    raw, i, plte, trns = base64.b64decode(m.group(1)), 8, b"", b""
+    while i < len(raw):
+        n, kind = struct.unpack(">I4s", raw[i:i + 8])
+        body = raw[i + 8:i + 8 + n]
+        plte, trns = (body if kind == b"PLTE" else plte), (body if kind == b"tRNS" else trns)
+        i += 12 + n
+    found = [(*plte[3 * k:3 * k + 3], trns[k] / 255 if k < len(trns) else 1.0) for k in range(len(plte) // 3)]
+    found = [c for c in found if c[3] > 0]
+    if not found:
+        raise SystemExit(f"audit: --{name} isn't an indexed PNG, so its colours can't be read")
+    return found
+
+
+def speck_on(ground, c):
+    g = [int(ground.lstrip("#")[k:k + 2], 16) for k in (0, 2, 4)]
+    return "#" + "".join(f"{round(c[k] * c[3] + g[k] * (1 - c[3])):02X}" for k in range(3))
+
+
+def alias(block, name):
+    # the token another token stands for: --nav-ink:var(--paper-dim)
+    m = re.search(name + r"\s*:\s*var\((--[a-z0-9-]+)\)", block)
+    return m.group(1) if m else None
 
 
 def _block_after(css, anchor):
@@ -185,12 +232,27 @@ def read_contexts(html):
         raise SystemExit("audit: the layers that stay dark don't pin " + ", ".join(sorted(loose))
                          + ", so Blueprint would show through in the camera and the viewer")
 
+    # NB_LOOK2 — specks are only measured on a tile that comes through --grain.
+    for block in (day_explicit, day_media):
+        if "--ground-art" in names_in(block):
+            raise SystemExit("audit: a daylight block sets --ground-art itself, so its specks would "
+                             "go unchecked. Pick a tile with --grain instead")
+
     day = dict(night)
     day.update(tokens_in(day_explicit))
     blueprint = dict(night)
     blueprint.update(tokens_in(blueprint_block))
     pinned = dict(night)
     pinned.update(tokens_in(pinned_block))
+
+    # NB_LOOK2 — what each theme draws on its ground, its bar and its button.
+    # Not the pinned layers: they are full-screen and draw none of the three.
+    root = _block_after(css, ":root{")
+    for t, block in ((night, root), (day, day_explicit), (blueprint, blueprint_block)):
+        tile = alias(block, "--grain")
+        t["specks"] = specks(html, tile.lstrip("-")) if tile else []
+        t["nav-ink"] = t[alias(block, "--nav-ink")]
+        t["metal"] = re.findall(r"#[0-9A-Fa-f]{6}", re.search(r"--add-art:([^;]*);", block).group(1))
 
     return {"night": night, "day": day, "blueprint": blueprint, "pinned": pinned}
 
@@ -228,6 +290,22 @@ def audit(contexts, verbose=False):
                 if verbose or not ok:
                     lines.append(f"    {'ok  ' if ok else 'FAIL'}  "
                                  f"{role:<14} on --grid   {r:5.2f}:1")
+
+        # NB_LOOK2 — the paper grain, the tab bar and the add button's metal
+        extra = [(role, t[role], speck_on(t["--ink"], c), "a speck", AA_TEXT if role in TEXT_ROLES else AA_UI)
+                 for c in t.get("specks", []) for role in TEXT_ROLES + ["--line-strong"]]
+        if "nav-ink" in t:
+            extra += [("--nav-ink", t["nav-ink"], t["--nav-bg"], "--nav-bg", AA_TEXT),
+                      ("--brass", t["--brass"], t["--nav-bg"], "--nav-bg", AA_TEXT)]
+        extra += [("--on-brass", t["--on-brass"], m, "the metal", AA_TEXT) for m in t.get("metal", [])]
+        t["extra"] = len(extra)
+        for role, fg, bg, where, need in extra:
+            r = contrast(fg, bg)
+            ok = r >= need
+            if not ok:
+                failures.append(f"{name}: {role} ({fg}) on {where} ({bg}) = {r:.2f}:1, needs {need}")
+            if verbose or not ok:
+                lines.append(f"    {'ok  ' if ok else 'FAIL'}  {role:<14} on {where:<8} {r:5.2f}:1")
 
         # the plate rule
         r = contrast(t["--on-brass"], t["--brass-fill"])
@@ -299,6 +377,7 @@ def main(argv):
                                + 1 + len(GROUNDS)      # plate, outline
                                + len(GROUNDS) + 1)     # hint floor, hint ceiling
     checked += sum(len(TEXT_ROLES) for t in contexts.values() if "--grid" in t)
+    checked += sum(t["extra"] for t in contexts.values())     # specks, bar, metal
     print(f"Notebuilt contrast audit — {checked} gated pairings across "
           f"{len(contexts)} contexts")
     print("".join(l + "\n" for l in lines), end="")

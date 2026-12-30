@@ -137,6 +137,7 @@ Walked on a phone: not yet
 | **Support & Backup** row (and on Privacy) `data-go="support"` | opens Support & Backup | Opens it | Does not back up anything by itself | Back |
 | **Privacy & how this works** row (and on Support & Backup) `data-go="privacy"` | opens privacy | Opens the Privacy page | Does not change anything | Back |
 | **Day** / **Night** / **Blueprint** / **Auto** `data-theme-set` | picks the look | Changes the colours now and keeps them on this phone. Auto follows the phone between Day and Night | Does not change your data or other phones | Tap another |
+| **On** / **Off** (Paper grain) `data-grain-set` | adds or removes a texture | Puts a fine speckle on the page in Day and Night, or takes it away. Kept on this phone | Does not change your data or other phones. Shows nothing in Blueprint, which has its grid instead | Tap the other |
 | **Beginner** / **Expert** `data-guide-set` | shows or hides help | Beginner shows the i marks; Expert hides them. Kept on this phone | Does not change anything else | Tap the other |
 | **Load** (Sample job) `data-sample-load` | loads the sample | Adds the sample job, fetching its four photos from the app's own site | Does not count toward your 3 free projects | **Remove** |
 | **Remove** (Sample job) `data-sample-remove` | removes the sample | Asks first, then deletes the sample job, its photos and its own to-dos and note. To-dos and notes you added to it stay, unfiled | Does not delete without asking | **Load** brings back a fresh one |

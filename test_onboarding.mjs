@@ -376,9 +376,14 @@ ok(await store(p) === before, 'still nothing written to their data');
 await p.tapSel('.egs-point .primary');
 ok(await waitFor(p, `(document.querySelector('.egs-point .egs-tour-title')||{}).textContent==='New in Settings: Getting started'`), 'second: Getting started in Settings');
 await sleep(500);
-ok(await p.ev(`!!document.getElementById('backup-banner')`) && !(await pointerTitle(p)), 'while the backup banner covers Settings, the pointer waits out of sight');
-await p.tapSel('#backup-x');
-ok(await waitFor(p, `(()=>{ const r=document.querySelector('.egs-point'); return !!r && r.style.display!=='none'; })()`), 'banner dismissed: the pointer shows');
+// Stage 2 of the new look sits the banner on the tab bar, so it no longer hides
+// a tab. The pointer's waiting is tested with a cover of its own.
+ok(await p.ev(`!!document.getElementById('backup-banner')`) && await hitIs(p, '#nav [data-nav="settings"]') && !!(await pointerTitle(p)), 'the backup banner leaves Settings clear, so the pointer shows with it up');
+await p.ev(`(()=>{ const c=document.createElement('div'); c.id='t-cover'; c.style.cssText='position:fixed;left:0;right:0;bottom:0;height:120px;z-index:45'; document.body.appendChild(c); return true; })()`); await sleep(500);
+ok(!(await pointerTitle(p)), 'while something covers Settings, the pointer waits out of sight');
+await p.ev(`document.getElementById('t-cover').remove(); true`);
+ok(await waitFor(p, `(()=>{ const r=document.querySelector('.egs-point'); return !!r && r.style.display!=='none'; })()`), 'uncovered: the pointer shows');
+await p.ev(`document.querySelector('#backup-x').click(); true`);
 ok(await hitIs(p, '#nav [data-nav="settings"]'), 'and what it points at can be tapped');
 await p.tapSel('.egs-point .primary'); await sleep(300);
 ok(!(await p.ev(`!!document.querySelector('.egs-point')`)), 'Got it clears it');

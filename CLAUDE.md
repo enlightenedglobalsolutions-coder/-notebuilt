@@ -23,7 +23,7 @@ Spec: `../../docs/specs/notebuilt-pro-phase1-spec.md` §8. Built by `fix_crew1_c
 - **Arrival:** `crewTakeHash()` takes `#crew=` before `navBoot()` and replaces the entry with `#/crew`; the raw payload goes to `EGSCrew.decode()` (never pre-filter — a newer codec must say "update", not "damaged"). `crewOnShell()` is called at every `showShell(true)` (no PIN, PIN accepted, new PIN after recovery) — a guard in fix_crew2 asserts the counts match.
 - **Views:** `crew` and `crewlist/<key>` under the To Do tab. Crew data never touches `houses`, so the project cap neither blocks nor counts it.
 - **"Changes not sent"** counts tasks with `changedAt > report.lastSentAt`; `crewNow()` keeps any edit after a report build at least 1s past it.
-- **Send report** is fixed above the nav; `crewLiftSend()` raises it above the install/backup banners and pads the page to match.
+- **Send report** stands on the tab bar and steps up over a message there with everything else (`--lift`, see the shared details below).
 - **Backup:** `crew` section + `contents.crewLists`. Restore judges it whole before the confirm; present → replaces the store in one transaction; absent → crew lists stay. An export that can't read crew lists writes NO section (never an empty one).
 
 ## Service worker — two sanctioned forks from the platform skeleton (th_nb_offline_copy, shipped 2026-12-21)
@@ -56,15 +56,26 @@ Built by `fix_nb_backup_folder.py`; gate `node test_backup_folder.mjs .` (54 che
 
 ## Themes and lettering — the new look, stage 1 of 7 (th_nb_look1_themes, shipped 2026-12-27)
 
-Built by `fix_nb_look1_themes.py`; gate `node test_look1_themes.mjs .` and `python3 audit_contrast.py` (123 gated pairings). `NB_LOOK` marks the blocks the new look adds.
+Built by `fix_nb_look1_themes.py`; gate `node test_look1_themes.mjs .` and `python3 audit_contrast.py` (151 gated pairings since stage 2). `NB_LOOK` marks the blocks the new look adds.
 
 - **Three themes picked by name, plus Auto.** `NB_THEMES` is `light`, `dark`, `blueprint`; Auto is Day or Night and never Blueprint. The `<head>` script holds the same three so the first frame is right. Saved per phone in `notebuilt.theme`; an older build reads `blueprint` as Auto.
 - **Adding a named theme means the guard too.** The daylight media block is `:root:not([data-theme="dark"]):not([data-theme="blueprint"])`. With two names in it that selector outranks a plain theme block, so a theme left out gets day's colours on a phone set to light and looks right everywhere else. The audit refuses the file.
 - **A theme block names every token the day block names.** The audit refuses one that forgets a token, and refuses a pinned layer (`#viewer,#annotate,#camera,#vault-busy`) that doesn't pin a colour Blueprint sets.
-- **What is drawn on the ground** is `--ground-art` / `--ground-size`, read by `body`, `#lock` and `#vault`. Night and Day: none. Blueprint: the grid, in solid `--grid` colours so the audit can hold text to 4.5:1 on a line.
+- **What is drawn on the ground** is `--ground-art` / `--ground-size`, read by `body`, `#lock` and `#vault`. Night and Day: paper grain (stage 2). Blueprint: the grid, in solid `--grid` colours so the audit can hold text to 4.5:1 on a line.
 - **Corners** are `--radius`, `--radius-sm`, `--r-btn`, `--r-tile`, `--r-pill`. Don't hard-code a radius on anything Blueprint should square.
 - **No `color-scheme` on a theme.** Asked for dark, the phone draws its own tick boxes grey, 2.5:1 on Blueprint's ground. Left alone they are white. The gate reads them off the painted screen.
 - **Fonts** are two subset files in `<style id="nb-fonts">`, after the main stylesheet: Zilla Slab 700 and JetBrains Mono 500 to 600. No request ever leaves the page for them. Body text is the phone's own. Licence in `LICENSE-fonts.txt`; the recipe is in the fix-script.
+
+## Shared details — the new look, stage 2 of 7 (th_nb_look2_details, shipped 2026-12-30)
+
+Built by `fix_nb_look2_details.py`; gate `node test_look2_details.mjs .` and `python3 audit_contrast.py`. `NB_LOOK2` marks its blocks.
+
+- **Everything on the bar is placed from `--bar`** (64 px, then 8 or the phone's own gesture area): the end of the page, the add button, Send report, the toast and the three bottom messages. Never write a distance from the bottom of the screen for something that stands on the bar.
+- **`--lift`** is how far those step up while a message is there (install, backup, a new version). `nbLift()` is its only writer. A new message goes into `NB_MESSAGES`. The update message comes from the shared service-worker block with an inline style, so its place is set in the stylesheet with `!important`; over a full-screen layer it stays at the bottom, clear of the PIN keys.
+- **Paper grain.** Two indexed PNG tiles in `<style id="nb-grain">`. A theme picks one with `--grain` and leaves `--ground-art` alone: the audit reads the specks through `--grain`, refuses a daylight block that sets `--ground-art`, and holds text to 4.5:1 on a speck. Saved per phone in `notebuilt.grain`, not in the backup; the `<head>` script reads it for the first frame.
+- **The tape** is `.sec-head .rule`, an empty span. It stands on the row's baseline, so keep `.sec-head` on `align-items:baseline`.
+- **The seal** (`NB_SEAL`, drawn by `nbTop()`) is on the five tab screens only. To Do writes the weekday twice, long and short, and the stylesheet shows the one that fits.
+- **The add button** is brass by `--add-art` over `--brass-fill`. Day's rim is in `--add-shadow`: brass on paper is 2:1, the rim 5:1.
 
 ## Clear done leaves protected to-dos alone (th_nb_clear_done_protected, shipped 2026-12-26)
 

@@ -163,9 +163,10 @@ async function boot(url, theme, opts = {}, seed = SEED) {
 const INK = { light: '#F6F3EC', dark: '#15181D', blueprint: '#12406F' };
 const rgb = h => { const n = parseInt(h.slice(1), 16); return `rgb(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255})`; };
 const seen = p => p.ev(`(()=>{ const r=document.documentElement, b=getComputedStyle(document.body);
-  return { attr:r.getAttribute('data-theme'), ground:b.backgroundColor, grid:b.backgroundImage!=='none', bar:document.querySelector('meta[name="theme-color"]').getAttribute('content'),
+  return { attr:r.getAttribute('data-theme'), ground:b.backgroundColor, art:b.backgroundImage.startsWith('linear-gradient')?'grid':b.backgroundImage.startsWith('url("data:image/png')?'grain':b.backgroundImage, bar:document.querySelector('meta[name="theme-color"]').getAttribute('content'),
            saved:localStorage.getItem('notebuilt.theme'), set:window.__themes, shift:window.__shift }; })()`);
-const isTheme = (s, t) => s.ground === rgb(INK[t]) && s.bar === INK[t] && s.grid === (t === 'blueprint');
+// Stage 2 put paper grain on Night and Day, so each theme has to show its own.
+const isTheme = (s, t) => s.ground === rgb(INK[t]) && s.bar === INK[t] && s.art === (t === 'blueprint' ? 'grid' : 'grain');
 const go = async (p, name, param = null) => { await p.ev(`(()=>{ go(${JSON.stringify(name)}, ${JSON.stringify(param)}); scrollTo(0,0); return true; })()`); await sleep(90); };
 const VIEWS = [['todo'], ['houses'], ['house', 'hA'], ['housenotes', 'hA'], ['calc'], ['notes'], ['note', 'n1'], ['settings'], ['search'], ['privacy'], ['support'], ['crew']];
 const THEMES = ['light', 'dark', 'blueprint'];
@@ -336,12 +337,17 @@ p = await boot(NEW, 'blueprint', {}, {}); for (let i = 0; i < 40 && !(await p.ev
 r = await walk(p, '.egs-tour .egs-tour-card'); ok(r.n >= 5 && r.bad.length === 0, `blueprint: a new user's welcome card (${r.n})`, r.bad);
 await p.ev(`EGSTour.stop(); render(); true`); await sleep(120); r = await walk(p, '#app'); ok(r.n >= 6 && r.bad.length === 0, `blueprint: the empty-app card (${r.n})`, r.bad); await closePage(p);
 
-console.log('\n[7] Night and Day are exactly what they were, letter shapes and the theme row aside');
+console.log('\n[7] Night and Day are exactly what they were, letter shapes, the theme row and stage 2\'s own details aside');
+// Stage 2 (th_nb_look2_details) changed these on purpose, so they are left out
+// of both builds by name: the divider, the tab bar, the add button, the seal's
+// line with its two weekdays, and the grain switch's row. test_look2_details.mjs
+// holds each of them to exact values. Everything else is still compared.
+const STAGE2 = '.sec-head .rule,#nav *,#fab,.nb-top,.nb-day,.nb-day-s';
 // th_nb_true_words hides the Credit Card, PayPal and Wise tabs until real links
 // go in. Those three, by name, are left out of both builds; everything else on
 // Support stays compared, and so do they once they show again in both.
 const PAY_UNSET = '[data-pay-tab="card"],[data-pay-tab="paypal"],[data-pay-tab="wise"]';
-const LOOKS = `(document.getAnimations().forEach(a=>{ try{ a.finish(); }catch(e){} }), 0) || JSON.stringify([...document.querySelectorAll('#app *, #nav *, #fab, #modal-root *')].filter(e=>!e.closest('svg')&&!(e.closest('.card')&&e.closest('.card').querySelector('[data-theme-set]'))&&!e.closest(${JSON.stringify(PAY_UNSET)})).map(e=>{ const c=getComputedStyle(e);
+const LOOKS = `(document.getAnimations().forEach(a=>{ try{ a.finish(); }catch(e){} }), 0) || JSON.stringify([...document.querySelectorAll('#app *, #nav *, #fab, #modal-root *')].filter(e=>!e.closest('svg')&&!(e.closest('.card')&&e.closest('.card').querySelector('[data-theme-set],[data-grain-set]'))&&!e.closest(${JSON.stringify(PAY_UNSET)})&&!e.matches(${JSON.stringify(STAGE2)})).map(e=>{ const c=getComputedStyle(e);
   return [e.tagName+'.'+e.className, c.color, c.backgroundColor, c.backgroundImage.startsWith('url')?'url':c.backgroundImage, c.borderTopColor, c.borderTopWidth, c.borderTopStyle, c.borderRadius, c.padding, c.margin, c.boxShadow, c.fontSize, c.lineHeight, c.letterSpacing, c.opacity].join('|'); }))`;
 async function looks(url, theme) {
   const p = await boot(url, theme), all = {};
@@ -352,7 +358,7 @@ async function looks(url, theme) {
 const sameLooks = (a, b) => { const d = []; let n = 0; for (const k of Object.keys(a)) { if (a[k].length !== b[k].length) { d.push({ on: k, was: a[k].length, now: b[k].length }); continue; } a[k].forEach((x, i) => { n++; if (x !== b[k][i]) d.push({ on: k, was: x, now: b[k][i] }); }); } return { n, d }; };
 const oldLooks = {};
 for (const theme of ['dark', 'light']) { oldLooks[theme] = await looks(OLD, theme); const c = sameLooks(oldLooks[theme], await looks(NEW, theme));
-  ok(c.d.length === 0 && c.n > 1000, `${theme}: ${c.n} elements, same colour, corner, border, spacing and size as ${OLD_REF}`, c.d.slice(0, 4)); }
+  ok(c.d.length === 0 && c.n > 850, `${theme}: ${c.n} elements, same colour, corner, border, spacing and size as ${OLD_REF}`, c.d.slice(0, 4)); }
 
 console.log('\n[8] Blueprint squares its corners; the camera, viewer, drawing and vault veil stay night\'s');
 const corners = p => p.ev(`(()=>{ go('house','hA'); const r=s=>getComputedStyle(document.querySelector(s)).borderTopLeftRadius; return { button:r('#app .btn'), icon:r('#app .icon-btn'), card:r('#app .card'), punch:r('#app .punch'), chip:r('#app .chip'), tile:r('#app .photo-add') }; })()`);
@@ -377,7 +383,7 @@ const auditOn = (from, to) => {
     const r = spawnSync('python3', ['audit_contrast.py'], { cwd: d, encoding: 'utf8' }); return { code: r.status, out: (r.stdout + r.stderr).trim().split('\n').pop() }; }
   finally { rmSync(d, { recursive: true, force: true }); }
 };
-let a = auditOn(); ok(a.code === 0 && /all 123 gated pairings pass/.test(a.out), 'this build: 123 gated pairings pass', a);
+let a = auditOn(); ok(a.code === 0 && /all 151 gated pairings pass/.test(a.out), 'this build: 151 gated pairings pass', a);
 for (const [what, from, to, says] of [
   ['a named theme missing from the daylight guard', ':root:not([data-theme="dark"]):not([data-theme="blueprint"]){', ':root:not([data-theme="dark"]){', /isn't guarded against blueprint/],
   ['a token Blueprint forgot', '    --done-wash:rgba(166,216,140,.14);\n', '', /forgets --done-wash/],
