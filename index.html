@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <!-- EGS-STD:coldopen-version -->
 <!-- sw-update-poll interval set to its real 20 min value, device-confirmed at 5 -->
-<script>window.EGS_VERSION = '2026.12.29-1617';</script>
+<script>window.EGS_VERSION = '2026.12.30-0958';</script>
 <title>Notebuilt</title>
 <!-- EGS-STD:themes — §2 row 13. This script runs BEFORE the stylesheet on
      purpose: it stamps the chosen mode on <html> so the very first paint is
@@ -3188,9 +3188,20 @@ function nbHelpSheet(key){
     +esc(copy).replace(/\n\n/g,'<br><br>')+'</div>'
     +'<button class="btn block" data-help-close style="margin-top:16px">Got it</button></div>';
   document.body.appendChild(el);
-  const close=()=>{ if(el.parentNode) el.parentNode.removeChild(el); };
+  /* NB_BACK_HELP — a layer of its own to the back code (navOpenChain), so
+     opening and closing it update the history like every other layer. A
+     close by Got it or a tap outside consumes its entry; the phone's back
+     closes it through nbHelpClose() and touches nothing under it. */
+  const close=()=>{ if(el.parentNode){ el.parentNode.removeChild(el); navReconcile(); } };
   el.addEventListener('click',ev=>{ if(ev.target===el) close(); });
   el.querySelector('[data-help-close]').onclick=close;
+  navReconcile();
+}
+/* NB_BACK_HELP — the phone's back: remove the top help layer only. Quiet —
+   navOnPop reconciles once it has closed what it means to. */
+function nbHelpClose(){
+  const all=document.querySelectorAll('.help-scrim'), el=all[all.length-1];
+  if(el && el.parentNode) el.parentNode.removeChild(el);
 }
 
 /* ---------- the copy ----------
@@ -5071,12 +5082,13 @@ function navPush(t,o){
 }
 
 /* Open overlays, bottom to top in z-order: viewer 60, annotate 70, sheet 80,
-   vault 110, camera 115. */
+   help 81, vault 110, camera 115. */
 function navOpenChain(){
   const c=[];
   if(!$viewer.classList.contains('hidden')) c.push('viewer');
   if(!$annotate.classList.contains('hidden')) c.push('annotate');
   if($mr.innerHTML) c.push('sheet');
+  document.querySelectorAll('.help-scrim').forEach(()=>c.push('help'));   /* NB_BACK_HELP */
   if(!$vault.classList.contains('hidden')) c.push('vault');
   if(cam.open) c.push('camera');
   return c;
@@ -5111,6 +5123,7 @@ function navCloseTo(n){
     else if(k==='camera') camClose();
     else if(k==='viewer') closeViewer();
     else if(k==='sheet') closeSheet();
+    else if(k==='help') nbHelpClose();              /* NB_BACK_HELP */
   }
   return true;
 }

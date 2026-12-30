@@ -33,7 +33,7 @@ Walked on a phone: not yet
 | **Settings** tab `data-nav="settings"` | opens settings | Opens Settings | Does not change a setting | Tap another tab |
 | **+** (round button, bottom right) `#fab` | adds something | On To Do: opens New to-do. On Projects: opens New project, or the Unlock sheet once you have 3 projects. On Notes: opens a new note | Does not save anything by itself. Not shown on other screens | Close the sheet, or Back |
 | **‹** Back `data-back` | goes back | Goes to the screen you came from, the same as the phone's back. Leaving a note keeps what you typed. On the Forgot PIN screens it goes back to the keypad | Does not undo anything you changed | Open it again |
-| **i** `data-help` | explains this part | Opens a short explanation of the thing beside it | Does not change anything, and does not close the sheet it sits on | **Got it** |
+| **i** `data-help` | explains this part | Opens a short explanation of the thing beside it | Does not change anything, and does not close the sheet it sits on, not even with the phone's back, which closes only the explanation | **Got it**, a tap outside, or the phone's back |
 | **Got it** (on an explanation) `data-help-close` | closes this | Closes the explanation | Does not change anything | — |
 | Outside an explanation `.help-scrim.scrim` | closes it | Closes the explanation | Does not change anything | — |
 | Outside a sheet `data-scrim` | closes the sheet | Closes the sheet | Does not save what was typed in it | Open it again and retype |

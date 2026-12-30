@@ -99,3 +99,10 @@ Built by `fix_nb_report_sent.py`; gate `node test_report_sent.mjs .` (70 checks:
 - **Rule.** `crewShareText(text, boss)` resolves true only on **I've sent it**. A share or a copy is followed by "Did your report go?"; Cancel in the share sheet asks nothing. All three sheets use `data-crew-sent-manual` / `data-crew-sent-cancel`, "I've sent it" / "Not yet" (`NB_REPORT_SENT`).
 - **Survives leaving.** `_crewAsk` holds the open question. A sheet closed while the page is hidden (vaultRelock) stays pending and is drawn again on return; closed in sight, it is "Not yet". In parts, every way out resolves false and `draw()` brings the parts back with their ticks.
 - **Gotcha.** This code sits above `const $mr`. Touch `$mr` only inside a function: the observer is made on the first question. A top-level `observe($mr)` passed the syntax check and stopped the app booting.
+
+## The phone's back closes help first (th_nb_back_help, 2026-12-30)
+
+Built by `fix_nb_back_help.py`; gate `node test_back_help.mjs .` (42 checks: 40 on the build, then the pre-fix build `26efef1` and 2 mutants must each fail a scenario). Same 30 s DevTools limit as `test_report_sent.mjs`. `test_back_hash.mjs` passes unchanged.
+
+- **Rule.** Help (`nbHelpSheet()`, z 81) is a layer of its own to the back code (`NB_BACK_HELP`): `navOpenChain()` lists one `help` per `.help-scrim`, between `sheet` and `vault`. Opening it and closing it by Got it or a tap outside call `navReconcile()`; `navCloseTo()` closes it with `nbHelpClose()`. One press of back closes only the help; the sheet under it, and anything typed in it, stays.
+- **Anything that removes a help layer** goes through Got it, a tap outside or `nbHelpClose()` plus `navReconcile()`. Removing the node by hand leaves a back press that does nothing.
