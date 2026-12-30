@@ -117,3 +117,12 @@ Built by `fix_nb_back_help.py`; gate `node test_back_help.mjs .` (42 checks: 40 
 
 - **Rule.** Help (`nbHelpSheet()`, z 81) is a layer of its own to the back code (`NB_BACK_HELP`): `navOpenChain()` lists one `help` per `.help-scrim`, between `sheet` and `vault`. Opening it and closing it by Got it or a tap outside call `navReconcile()`; `navCloseTo()` closes it with `nbHelpClose()`. One press of back closes only the help; the sheet under it, and anything typed in it, stays.
 - **Anything that removes a help layer** goes through Got it, a tap outside or `nbHelpClose()` plus `navReconcile()`. Removing the node by hand leaves a back press that does nothing.
+
+## A stuck test stops by itself (th_nb_test_limits, 2026-12-30)
+
+Built by `fix_nb_test_limits.py`. Tests only: no app file changed, so it was a plain commit with no version stamp.
+
+- **Every DevTools call in every `test_*.mjs` has 30 s** (`CDP_LIMIT_MS`; 120 s in `test_plans_mode.mjs`, which processes a full-size sheet in one call), and a new test needs the same. A call that runs out prints `ABORT (no verdict)` with the call's name and exits 3. That says nothing about the build: run that test again. The eleven older tests end the run from the timer itself, because their catches would swallow an error.
+- **`test_onboarding.mjs` waits 0.4 s before it taps the walkthrough's card or pointer.** Their words change a frame before they move into place, so an earlier tap could miss (section [20], found shipping th_nb_look2_details).
+- **`test_crew_worker.mjs` compares with `b4175c0`**, the last build without crew tasks, unless it is given another ref. It used to default to `HEAD` and abort.
+- **`test_calc_placeholder.mjs` runs without the service worker.** It serves the repo itself, and the worker's first visit ends in a reload that could land in the middle of the checks.

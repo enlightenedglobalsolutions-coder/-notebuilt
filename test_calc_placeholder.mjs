@@ -34,12 +34,30 @@ for (let i = 0; i < 50; i++) { try { await fetch(BASE); break; } catch (e) { awa
 const ws = new WebSocket(wsUrl); await new Promise(r => ws.addEventListener('open', r));
 let mid = 0; const pend = new Map();
 ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { const { res, rej } = pend.get(m.id); pend.delete(m.id); m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result); } });
-const send = (method, params = {}, sessionId) => { const id = ++mid; ws.send(JSON.stringify({ id, method, params, sessionId })); return new Promise((res, rej) => pend.set(id, { res, rej })); };
+// A call Chrome never answers stops the run: exit 3, naming the call. It is never
+// a failed check or a caught mutant. The timer ends the run itself, because a
+// catch further down would swallow an error and carry on.
+const CDP_LIMIT_MS = 30000;
+const send = (method, params = {}, sessionId) => {
+  const id = ++mid; ws.send(JSON.stringify({ id, method, params, sessionId }));
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => {
+      const at = String(params.expression || params.url || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      console.error(`\nABORT (no verdict): DevTools call ${method} did not answer in ${CDP_LIMIT_MS / 1000} s${at ? ': ' + at : ''}`);
+      console.log(`\n${pass} passed, ${fail} failed before the stop — the run did not finish`);
+      process.exit(3);
+    }, CDP_LIMIT_MS);
+    pend.set(id, { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
+  });
+};
 
 const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
 const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
 const ps = (m, pa) => send(m, pa, sessionId);
 await ps('Page.enable'); await ps('Runtime.enable');
+// This test serves the repo itself. With its service worker, the first visit ends
+// in a reload, and on a busy machine that landed in the middle of the checks.
+await ps('Page.addScriptToEvaluateOnNewDocument', { source: 'delete Navigator.prototype.serviceWorker' });
 await ps('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 const ev = async x => { const r = await ps('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
 await ps('Page.navigate', { url: BASE });

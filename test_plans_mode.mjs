@@ -108,7 +108,24 @@ ws.addEventListener('message', e => {
   if (m.id && pend.has(m.id)) { const { res, rej } = pend.get(m.id); pend.delete(m.id); m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result); }
   else handlers.forEach(h => h(m));
 });
-const send = (method, params = {}, sessionId) => { const id = ++mid; ws.send(JSON.stringify({ id, method, params, sessionId })); return new Promise((res, rej) => pend.set(id, { res, rej })); };
+// A call Chrome never answers stops the run: exit 3, naming the call. It is never
+// a failed check or a caught mutant. The timer ends the run itself, because a
+// catch further down would swallow an error and carry on.
+// Longer here than in the other tests: one call puts a 4000 x 3000 px sheet
+// through the whole of Plans.
+const CDP_LIMIT_MS = 120000;
+const send = (method, params = {}, sessionId) => {
+  const id = ++mid; ws.send(JSON.stringify({ id, method, params, sessionId }));
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => {
+      const at = String(params.expression || params.url || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      console.error(`\nABORT (no verdict): DevTools call ${method} did not answer in ${CDP_LIMIT_MS / 1000} s${at ? ': ' + at : ''}`);
+      console.log(`\n${pass} passed, ${fail} failed before the stop — the run did not finish`);
+      process.exit(3);
+    }, CDP_LIMIT_MS);
+    pend.set(id, { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
+  });
+};
 
 async function openPage(url, { w = 390, h = 844, ready = 'typeof navState==="function"' } = {}) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });

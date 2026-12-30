@@ -1,6 +1,6 @@
 // test_crew_worker.mjs — real-browser gate for the crew worker side (th_nbp_stage4, spec §8/§9).
 // Headless Google Chrome over raw CDP (Node's built-in WebSocket), no deps.
-// Usage: node test_crew_worker.mjs <dir containing the NEW index.html> [old git ref, default HEAD]
+// Usage: node test_crew_worker.mjs <dir containing the NEW index.html> [old git ref, default b4175c0]
 //
 // One origin, so every page shares storage the way one phone does:
 //   /index.html    the build under test (the worker's Notebuilt)
@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SRC = process.argv[2];
-const OLD_REF = process.argv[3] || 'HEAD';
+const OLD_REF = process.argv[3] || 'b4175c0';      // the last build without crew tasks
 const REPO = dirname(fileURLToPath(import.meta.url));
 const CANON = join(REPO, '..', '..', 'platform', 'crew_task.js');
 const HOST = '127.0.0.1', HTTP = 8767, DBG = 9335;
@@ -78,7 +78,22 @@ ws.addEventListener('message', e => {
   if (m.id && pend.has(m.id)) { const { res, rej } = pend.get(m.id); pend.delete(m.id); m.error ? rej(new Error(JSON.stringify(m.error))) : res(m.result); }
   else handlers.forEach(h => h(m));
 });
-const send = (method, params = {}, sessionId) => { const id = ++mid; ws.send(JSON.stringify({ id, method, params, sessionId })); return new Promise((res, rej) => pend.set(id, { res, rej })); };
+// A call Chrome never answers stops the run: exit 3, naming the call. It is never
+// a failed check or a caught mutant. The timer ends the run itself, because a
+// catch further down would swallow an error and carry on.
+const CDP_LIMIT_MS = 30000;
+const send = (method, params = {}, sessionId) => {
+  const id = ++mid; ws.send(JSON.stringify({ id, method, params, sessionId }));
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => {
+      const at = String(params.expression || params.url || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+      console.error(`\nABORT (no verdict): DevTools call ${method} did not answer in ${CDP_LIMIT_MS / 1000} s${at ? ': ' + at : ''}`);
+      console.log(`\n${pass} passed, ${fail} failed before the stop — the run did not finish`);
+      process.exit(3);
+    }, CDP_LIMIT_MS);
+    pend.set(id, { res: v => { clearTimeout(t); res(v); }, rej: e => { clearTimeout(t); rej(e); } });
+  });
+};
 async function openPage(url, { wait = true } = {}) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
