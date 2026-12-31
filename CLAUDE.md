@@ -30,7 +30,7 @@ Spec: `../../docs/specs/notebuilt-pro-phase1-spec.md` §8. Built by `fix_crew1_c
 
 `service-worker.js` matches the skeleton in `../../platform/` except at two marked places. `sw_logic.js` is still byte-identical to the skeleton. Never "fix" either fork back to the standard.
 
-- **VAULT_SW_GATE** (install): no `skipWaiting()` on install. The page sends `SKIP_WAITING` only once the vault is locked and no capture is in flight. Both files carry the marker.
+- **VAULT_SW_GATE** (install): no `skipWaiting()` on install. The page sends `SKIP_WAITING` only once the vault is locked, no capture is in flight, and nobody has touched the app or Refresh was tapped (`NB_QUIET_UPDATE`, below). Both files carry the marker.
 - **SHELL_FIRST** (install, activate, fetch, plus the update hand-off in `index.html`), decided 2026-12-06 by Edwin: open from the saved copy first. Opening the app (scope root and `index.html`) answers from the saved copy at once and checks for a newer page in the background. Install saves `index.html` fresh or fails, so the old copy stays. Activate deletes old caches only once the new page is saved. Only ok responses are saved. With no saved copy and no network, a plain "needs the internet once" page shows after at most 8 s. On the `index.html` side, `watchInstall()` catches a worker that is already installing, and `reg.update()` runs once on open. Notebuilt runs ahead of the fleet here until a fleet thread folds it into `../../platform/`.
 - **Gate — every service-worker or registration-block change must pass it before shipping:** `node test_sw_offline_browser.cjs`. It drives real Chrome against `test_sw_offline_server.py`, a stand-in for GitHub Pages bound to 127.0.0.1. All 14 checks must pass. Playwright lives outside the repo: `npm i --prefix ~/.egs-gate playwright` then `PLAYWRIGHT_PATH=~/.egs-gate/node_modules/playwright`. The fix that built it is `fix_nb_shell_first.py`. On the pre-fix files the gate fails 8 of 14 (Chrome 159, 2026-12-21), so it can fail.
 
@@ -126,3 +126,12 @@ Built by `fix_nb_test_limits.py`. Tests only: no app file changed, so it was a p
 - **`test_onboarding.mjs` waits 0.4 s before it taps the walkthrough's card or pointer.** Their words change a frame before they move into place, so an earlier tap could miss (section [20], found shipping th_nb_look2_details).
 - **`test_crew_worker.mjs` compares with `b4175c0`**, the last build without crew tasks, unless it is given another ref. It used to default to `HEAD` and abort.
 - **`test_calc_placeholder.mjs` runs without the service worker.** It serves the repo itself, and the worker's first visit ends in a reload that could land in the middle of the checks.
+
+## A new version never interrupts anyone (th_nb_quiet_update, 2026-12-31)
+
+Built by `fix_nb_quiet_update.py`; gate `node test_quiet_update.mjs .` (42 checks, about 4 minutes: a real service worker, two versions, typing in progress; the build before it, `0d2f23a`, and 15 mutants must fail), and `node test_sw_offline_browser.cjs` as for every registration-block change.
+
+- **What was wrong.** The page reloaded itself the moment a worker took charge: on everyone's first visit once the offline copy was saved, and on each later visit after a deploy, 1 to 10 s after opening. Whatever was half typed went with it. So did a crew list nobody had tapped Add on yet, because its link has left the address by then.
+- **Rule (`NB_QUIET_UPDATE`, in the registration block).** The app refreshes itself only while nobody has touched it since it opened. A tap, a key, `input` alone (voice, autofill) or `click` alone (a screen reader) sets `touched`; arriving by a crew link starts it set. After that a new version waits for Refresh (`asked`), or for the next time the app is opened. A first visit never refreshes. `held()` decides, and `swUpdateBlocked()` still holds an update while the vault is unlocked or a photo is being taken, asked for or not.
+- **The message can stay up all session**, so it sits at z 40 with the other two, under sheets, help and the full-screen layers. One message at a time, none during the walkthrough.
+- As with SHELL_FIRST, Notebuilt runs ahead of the fleet here until a fleet thread folds it into `../../platform/`.

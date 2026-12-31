@@ -71,7 +71,7 @@ mutate('overbar', '  #backup-banner{\n    position:fixed;left:12px;right:12px;bo
 mutate('nolift', "if(tall) root.setProperty('--lift',(tall+10)+'px'); else root.removeProperty('--lift');", 'void root;');
 mutate('unwatched', 'if(_nbSizes && !_nbSized.has(m)){ _nbSized.add(m); _nbSizes.observe(m); }', '');
 mutate('updatelow', '  #egs-update{bottom:calc(var(--bar) + 10px)!important}\n', '');
-mutate('updatekeys', '  :is(#lock,#viewer,#annotate,#vault,#camera):not(.hidden) ~ #egs-update{bottom:12px!important}\n', '');
+mutate('updatekeys', '  #egs-update{z-index:40!important}\n', '');
 mutate('gridgone', ':root[data-grain="off"]:not([data-theme="blueprint"]){--ground-art:none}', ':root[data-grain="off"]{--ground-art:none}');
 mutate('firstframe', "  try{if(localStorage.getItem('notebuilt.grain')==='off')document.documentElement.setAttribute('data-grain','off');}catch(e){}\n", '');
 mutate('bootwrite', "const NB_GRAIN_KEY='notebuilt.grain';", "const NB_GRAIN_KEY='notebuilt.grain'; try{ localStorage.setItem('notebuilt.grain','on'); }catch(e){}");
@@ -352,19 +352,19 @@ const messages = async (url, { widths = [320, 360, 390, 412], which = Object.key
   }
   return bad;
 };
-// No tab bar on a full-screen layer: there the update message keeps its place,
-// and the PIN keys stay clear of it.
+// The update message can stay up all session (th_nb_quiet_update), so it sits
+// under the PIN screen and the full-screen layers and covers no key or button.
 const PIN = `(async()=>{ const s=JSON.parse(localStorage.getItem('notebuilt.settings')); s.pinSalt=randSalt(); s.pinHash=await sha('1234'+s.pinSalt); localStorage.setItem('notebuilt.settings',JSON.stringify(s)); return true; })()`;
 const overLayers = async url => {
-  const bad = [], at12 = `(()=>{ ${UP} const u=up('#egs-update'); return Math.abs(u.lo-12)<.6?[]:['the message is '+u.lo+' px up']; })()`;
+  const bad = [], under = `(()=>{ const m=document.getElementById('egs-update'), b=m.getBoundingClientRect(), h=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2); return !b.height?['the message is gone']:h&&m.contains(h)?['the message is on top']:[]; })()`;
   for (const [w, h] of [[360, 740], [390, 844]]) {
     let p = await boot(url, { theme: 'dark', w, h, prep: PIN }); await waitFor(p, `!document.getElementById('lock').classList.contains('hidden')`);
     await p.ev(`${UPDATE}; true`); await sleep(80);
     bad.push(...(await p.ev(`(()=>{ ${UP} const k=[...document.querySelectorAll('#lock .keypad [data-k]')]; const c=k.filter(b=>!hits(b)).length; return k.length<11?['no keypad']:c?[c+' PIN keys are covered']:[]; })()`)).map(x => `${w} px, PIN screen: ${x}`));
-    bad.push(...(await p.ev(at12)).map(x => `${w} px, PIN screen: ${x}`)); await closePage(p);
+    bad.push(...(await p.ev(under)).map(x => `${w} px, PIN screen: ${x}`)); await closePage(p);
   }
   const p = await boot(url, { theme: 'dark' }); await p.ev(`${UPDATE}; true`);
-  for (const id of ['viewer', 'annotate', 'vault', 'camera']) { await p.ev(`document.getElementById('${id}').classList.remove('hidden'); true`); await sleep(40); bad.push(...(await p.ev(at12)).map(x => `over #${id}: ${x}`)); await p.ev(`document.getElementById('${id}').classList.add('hidden'); true`); }
+  for (const id of ['viewer', 'annotate', 'vault', 'camera']) { await p.ev(`document.getElementById('${id}').classList.remove('hidden'); true`); await sleep(40); bad.push(...(await p.ev(under)).map(x => `over #${id}: ${x}`)); await p.ev(`document.getElementById('${id}').classList.add('hidden'); true`); }
   return bad;
 };
 
@@ -477,7 +477,7 @@ await none('and above a 34 px gesture area', '', () => addButton(NEW, 'dark', { 
 console.log('\n[4] a message at the bottom covers nothing: the tabs, the add button and the last card stay in reach');
 await none(`${Object.keys(MESSAGES).length} messages at four widths, two at once, closed, and stood aside`, '', () => messages(NEW));
 await none('and above a 34 px gesture area', '', () => messages(NEW, { widths: [390], which: ['back up, never', 'a new version'], inset: 34 }));
-await none('over the PIN screen and the full-screen layers the update message keeps its place, and no PIN key is covered', '', () => overLayers(NEW));
+await none('the update message sits under the PIN screen and the full-screen layers, and no PIN key is covered', '', () => overLayers(NEW));
 
 console.log('\n[5] paper grain: Night and Day have their own, Blueprint keeps its grid, and off means off');
 await none('every theme on a light and a dark phone, on and off, from the first frame; the switch tapped at 390 and 320 px', '', () => grain(NEW));

@@ -341,4 +341,4 @@ Walked on a phone: not yet
 | **×** Not now (backup banner) `#backup-x` | closes it | Hides the reminder for 7 days | Does not back up | — |
 | **Add** (Add to home screen, Android) `#install-go` | adds the app icon | Opens the phone's own install prompt | Does not install anything without the phone asking | Remove the icon |
 | **×** Dismiss (Add to home screen) `#install-x` | closes it | Hides it on this phone for good | Does not install | — |
-| **Refresh** (A new version is ready) `#egs-upd-btn` | updates the app | Switches to the new version now. While protected projects are unlocked or a photo is being taken, it waits and says "Will apply once the vault locks" | Does not lock the vault for you | — |
+| **Refresh** (A new version is ready) `#egs-upd-btn` | updates the app | Switches to the new version now. While protected projects are unlocked or a photo is being taken, it waits and says "Will apply once the vault locks". Left alone, the new version is there the next time you close and reopen the app | Does not save anything half typed. Does not lock the vault for you | — |
